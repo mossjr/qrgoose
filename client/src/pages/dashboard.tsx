@@ -22,7 +22,8 @@ import {
   Calendar,
   Users,
   TrendingUp,
-  LogOut
+  LogOut,
+  Copy
 } from "lucide-react";
 import type { QrCode as QrCodeType, User } from "@shared/schema";
 
@@ -98,9 +99,9 @@ export default function Dashboard() {
     window.location.href = "/api/logout";
   };
 
-  const handleDownload = async (qrCode: QrCodeType, format: string) => {
+  const handleDownload = async (qrCodeId: string, format: string, qrCodeName: string) => {
     try {
-      const response = await fetch(`/api/qr-codes/${qrCode.id}/generate?format=${format}`, {
+      const response = await fetch(`/api/qr-codes/${qrCodeId}/generate?format=${format}`, {
         credentials: 'include',
       });
       
@@ -113,7 +114,7 @@ export default function Dashboard() {
       const a = document.createElement('a');
       a.style.display = 'none';
       a.href = url;
-      a.download = `${qrCode.name}.${format}`;
+      a.download = `${qrCodeName}.${format}`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -127,6 +128,22 @@ export default function Dashboard() {
       toast({
         title: "Error",
         description: "Failed to download QR code",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({
+        title: "Success",
+        description: "URL copied to clipboard!",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to copy URL",
         variant: "destructive",
       });
     }
@@ -370,9 +387,12 @@ export default function Dashboard() {
                       <TableRow key={qrCode.id} data-testid={`row-qr-code-${qrCode.id}`}>
                         <TableCell>
                           <div className="flex items-center space-x-3">
-                            <div className="w-12 h-12 bg-gray-100 rounded border flex items-center justify-center">
-                              <QrCode className="h-6 w-6 text-gray-600" />
-                            </div>
+                            <img 
+                              src={`/api/qr-codes/${qrCode.id}/generate?format=png`}
+                              alt={`QR Code for ${qrCode.name}`}
+                              className="w-12 h-12 border border-gray-200 rounded object-cover"
+                              data-testid={`img-qr-code-${qrCode.id}`}
+                            />
                             <div>
                               <div className="font-medium text-gray-900" data-testid={`text-qr-name-${qrCode.id}`}>
                                 {qrCode.name}
@@ -382,8 +402,13 @@ export default function Dashboard() {
                           </div>
                         </TableCell>
                         <TableCell className="max-w-xs">
-                          <div className="truncate" title={qrCode.url} data-testid={`text-qr-url-${qrCode.id}`}>
-                            {qrCode.url}
+                          <div className="space-y-1">
+                            <div className="truncate font-medium" title={qrCode.url} data-testid={`text-qr-url-${qrCode.id}`}>
+                              {qrCode.url}
+                            </div>
+                            <div className="text-xs text-blue-600 font-mono truncate" title={`${window.location.origin}/qr/${qrCode.id}`}>
+                              {window.location.origin}/qr/{qrCode.id}
+                            </div>
                           </div>
                         </TableCell>
                         <TableCell data-testid={`text-qr-created-${qrCode.id}`}>
@@ -393,7 +418,7 @@ export default function Dashboard() {
                           {getStatusBadge(qrCode)}
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center space-x-2">
+                          <div className="flex items-center space-x-1">
                             <Button
                               variant="ghost"
                               size="sm"
@@ -405,10 +430,34 @@ export default function Dashboard() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleDownload(qrCode, 'png')}
-                              data-testid={`button-download-${qrCode.id}`}
+                              onClick={() => handleDownload(qrCode.id, 'png', qrCode.name)}
+                              data-testid={`button-download-png-${qrCode.id}`}
                             >
                               <Download className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDownload(qrCode.id, 'jpg', qrCode.name)}
+                              data-testid={`button-download-jpg-${qrCode.id}`}
+                            >
+                              JPG
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDownload(qrCode.id, 'svg', qrCode.name)}
+                              data-testid={`button-download-svg-${qrCode.id}`}
+                            >
+                              SVG
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => copyToClipboard(`${window.location.origin}/qr/${qrCode.id}`)}
+                              data-testid={`button-copy-url-${qrCode.id}`}
+                            >
+                              <Copy className="h-4 w-4" />
                             </Button>
                             <Button
                               variant="ghost"
