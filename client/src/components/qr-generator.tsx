@@ -228,32 +228,49 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
           <FormField
             control={form.control}
             name="vanityUrl"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Custom URL (Optional)</FormLabel>
-                <div className="flex items-center space-x-2">
-                  <span className="text-sm text-gray-500 whitespace-nowrap">
-                    {window.location.origin}/qr/
-                  </span>
-                  <FormControl>
-                    <Input 
-                      placeholder="my-company"
-                      {...field}
-                      onChange={(e) => {
-                        const value = e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, '');
-                        field.onChange(value);
-                        setPreviewKey(prev => prev + 1);
-                      }}
-                      data-testid="input-vanity-url"
-                    />
-                  </FormControl>
-                </div>
-                <p className="text-xs text-gray-500">
-                  Leave empty to use auto-generated code. Only letters, numbers, hyphens, and underscores.
-                </p>
-                <FormMessage />
-              </FormItem>
-            )}
+            render={({ field }) => {
+              const isFreeTier = user?.subscriptionTier === 'free';
+              const canUseVanityUrls = !isFreeTier;
+              
+              return (
+                <FormItem>
+                  <FormLabel>
+                    Custom URL (Optional)
+                    {isFreeTier && (
+                      <span className="text-xs text-orange-600 ml-2">
+                        Available for Professional and Unlimited subscribers
+                      </span>
+                    )}
+                  </FormLabel>
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm text-gray-500 whitespace-nowrap">
+                      {config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/
+                    </span>
+                    <FormControl>
+                      <Input 
+                        placeholder="my-company"
+                        {...field}
+                        onChange={(e) => {
+                          const value = e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, '');
+                          field.onChange(value);
+                          setPreviewKey(prev => prev + 1);
+                        }}
+                        disabled={!canUseVanityUrls}
+                        className={!canUseVanityUrls ? "bg-gray-100 text-gray-400" : ""}
+                        data-testid="input-vanity-url"
+                      />
+                    </FormControl>
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    {isFreeTier 
+                      ? "Upgrade to Professional or Unlimited to use custom URLs."
+                      : "Leave empty to use auto-generated code. Only letters, numbers, hyphens, and underscores."
+                    }
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
           />
 
           {/* QR Code Preview */}
@@ -271,7 +288,7 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
                   />
                 </div>
                 <div className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded">
-                  {config?.hostUrl || window.location.origin}/qr/{form.getValues("vanityUrl") || draftQrCode.shortCode}
+                  {config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/{form.getValues("vanityUrl") || draftQrCode.shortCode}
                 </div>
               </div>
             </div>
