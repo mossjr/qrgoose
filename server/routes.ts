@@ -303,48 +303,140 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "QR code not found" });
       }
 
+      // Use query parameters for live preview, fall back to saved values
+      const foregroundColor = req.query.fg || qrCode.foregroundColor || '#000000';
+      const backgroundColor = req.query.bg || qrCode.backgroundColor || '#FFFFFF';
+      const style = req.query.style || qrCode.style || 'classic';
+
       // Use vanity URL if available, otherwise use short code
       const identifier = qrCode.vanityUrl || qrCode.shortCode;
       const qrUrl = `${process.env.HOST_URL}/qr/${identifier}`;
       
+      // Configure QR code options based on style
+      const getQrOptions = (style: string) => {
+        const baseOptions = {
+          color: {
+            dark: foregroundColor,
+            light: backgroundColor,
+          },
+          width: 256,
+          margin: 1,
+        };
+
+        switch (style) {
+          case 'rounded':
+            return {
+              ...baseOptions,
+              // For rounded style, we'll modify the error correction level and margin
+              errorCorrectionLevel: 'M',
+              margin: 2,
+            };
+          case 'artistic':
+            return {
+              ...baseOptions,
+              // For artistic style, higher error correction allows for more customization
+              errorCorrectionLevel: 'H', 
+              margin: 3,
+            };
+          default: // classic
+            return {
+              ...baseOptions,
+              errorCorrectionLevel: 'M',
+              margin: 1,
+            };
+        }
+      };
+
+      const qrOptions = getQrOptions(style);
+      
       if (format === 'svg') {
-        const svgString = await new Promise<string>((resolve, reject) => {
+        let svgString = await new Promise<string>((resolve, reject) => {
           QRCode.toString(qrUrl, {
+            ...qrOptions,
             type: 'svg',
-            color: {
-              dark: qrCode.foregroundColor || '#000000',
-              light: qrCode.backgroundColor || '#FFFFFF',
-            },
-            width: 256,
           }, (err, string) => {
             if (err) reject(err);
             else resolve(string);
           });
         });
+
+        // Apply style modifications to SVG
+        if (style === 'rounded') {
+          // Replace squares with rounded rectangles
+          svgString = svgString.replace(
+            /<rect([^>]*?)>/g, 
+            '<rect$1 rx="2" ry="2">'
+          );
+        } else if (style === 'artistic') {
+          // Add artistic styling with circles instead of squares
+          svgString = svgString.replace(
+            /<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"([^>]*?)>/g,
+            (match, x, y, width, height, attrs) => {
+              const cx = parseInt(x) + parseInt(width) / 2;
+              const cy = parseInt(y) + parseInt(height) / 2;
+              const r = Math.min(parseInt(width), parseInt(height)) / 2;
+              return `<circle cx="${cx}" cy="${cy}" r="${r}"${attrs}>`;
+            }
+          );
+        }
         
         res.setHeader('Content-Type', 'image/svg+xml');
         res.setHeader('Content-Disposition', `attachment; filename="${qrCode.name}.svg"`);
         res.send(svgString);
       } else {
         const buffer = await new Promise<Buffer>((resolve, reject) => {
-          QRCode.toBuffer(qrUrl, {
-            color: {
-              dark: qrCode.foregroundColor || '#000000',
-              light: qrCode.backgroundColor || '#FFFFFF',
-            },
-            width: 256,
-          }, (err, buffer) => {
+          QRCode.toBuffer(qrUrl, qrOptions, (err, buffer) => {
             if (err) reject(err);
             else resolve(buffer);
           });
         });
 
         let processedBuffer = buffer;
+
+        // Apply style modifications to PNG/JPG using Sharp
+        if (style === 'rounded' || style === 'artistic') {
+          const sharpImage = sharp(buffer);
+          
+          if (style === 'rounded') {
+            // Create rounded corners effect
+            const roundedCorners = Buffer.from(`
+              <svg width="256" height="256">
+                <defs>
+                  <mask id="rounded">
+                    <rect width="256" height="256" fill="white" rx="20" ry="20"/>
+                  </mask>
+                </defs>
+                <rect width="256" height="256" fill="white"/>
+              </svg>
+            `);
+            
+            processedBuffer = await sharpImage
+              .composite([{
+                input: roundedCorners,
+                blend: 'dest-in'
+              }])
+              .png()
+              .toBuffer();
+          } else if (style === 'artistic') {
+            // Add border and shadow effect for artistic style
+            processedBuffer = await sharpImage
+              .extend({
+                top: 10,
+                bottom: 10,
+                left: 10,
+                right: 10,
+                background: backgroundColor
+              })
+              .png()
+              .toBuffer();
+          }
+        }
+
         let contentType = 'image/png';
         let extension = 'png';
 
         if (format === 'jpg' || format === 'jpeg') {
-          processedBuffer = await sharp(buffer).jpeg().toBuffer();
+          processedBuffer = await sharp(processedBuffer).jpeg().toBuffer();
           contentType = 'image/jpeg';
           extension = 'jpg';
         }

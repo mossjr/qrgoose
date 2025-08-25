@@ -162,15 +162,15 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
   const handleStyleChange = (newStyle: string) => {
     setSelectedStyle(newStyle);
     form.setValue("style", newStyle);
-    // Debounce preview updates to reduce API calls
-    setTimeout(() => setPreviewKey(prev => prev + 1), 300);
+    // Reduced debounce for more responsive updates
+    setTimeout(() => setPreviewKey(prev => prev + 1), 150);
   };
 
   // Update preview when colors change (debounced to reduce API calls)
   const handleColorChange = (field: "foregroundColor" | "backgroundColor", color: string) => {
     form.setValue(field, color);
-    // Debounce preview updates to reduce API calls
-    setTimeout(() => setPreviewKey(prev => prev + 1), 300);
+    // Reduced debounce for more responsive updates
+    setTimeout(() => setPreviewKey(prev => prev + 1), 150);
   };
 
   const onSubmit = (data: FormData) => {
@@ -186,9 +186,42 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
   };
 
   const styles = [
-    { id: "classic", name: "Classic", preview: "⬛" },
-    { id: "rounded", name: "Rounded", preview: "⬜" },
-    { id: "artistic", name: "Artistic", preview: "🎨" },
+    { 
+      id: "classic", 
+      name: "Classic", 
+      preview: (
+        <div className="w-8 h-8 bg-gray-800 grid grid-cols-3 gap-0.5">
+          {[...Array(9)].map((_, i) => (
+            <div key={i} className="bg-gray-800 w-full h-full"></div>
+          ))}
+        </div>
+      ),
+      description: "Sharp corners, traditional look"
+    },
+    { 
+      id: "rounded", 
+      name: "Rounded", 
+      preview: (
+        <div className="w-8 h-8 bg-gray-800 grid grid-cols-3 gap-0.5 rounded-lg">
+          {[...Array(9)].map((_, i) => (
+            <div key={i} className="bg-gray-800 w-full h-full rounded-sm"></div>
+          ))}
+        </div>
+      ),
+      description: "Soft rounded corners, modern feel"
+    },
+    { 
+      id: "artistic", 
+      name: "Artistic", 
+      preview: (
+        <div className="w-8 h-8 bg-gray-800 grid grid-cols-3 gap-0.5 p-0.5">
+          {[...Array(9)].map((_, i) => (
+            <div key={i} className="bg-gray-800 w-full h-full rounded-full"></div>
+          ))}
+        </div>
+      ),
+      description: "Decorative circles, creative style"
+    },
   ];
 
   return (
@@ -355,81 +388,139 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
               {styles.map((style) => (
                 <Card 
                   key={style.id}
-                  className={`cursor-pointer transition-colors ${
-                    selectedStyle === style.id ? 'border-primary bg-primary/5' : 'border-gray-200'
+                  className={`cursor-pointer transition-all hover:shadow-md ${
+                    selectedStyle === style.id ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-gray-200 hover:border-gray-300'
                   }`}
                   onClick={() => handleStyleChange(style.id)}
                   data-testid={`style-option-${style.id}`}
                 >
                   <CardContent className="p-4 text-center">
-                    <div className="text-2xl mb-2">{style.preview}</div>
-                    <p className="text-xs">{style.name}</p>
+                    <div className="flex justify-center mb-3">{style.preview}</div>
+                    <p className="text-sm font-medium">{style.name}</p>
+                    <p className="text-xs text-gray-500 mt-1">{style.description}</p>
                   </CardContent>
                 </Card>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="foregroundColor"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Foreground Color</FormLabel>
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="color"
-                      {...field}
-                      onChange={(e) => {
-                        field.onChange(e);
-                        handleColorChange("foregroundColor", e.target.value);
-                      }}
-                      className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
-                      data-testid="input-foreground-color"
-                    />
-                    <FormControl>
-                      <Input 
-                        {...field}
-                        className="flex-1"
-                        data-testid="input-foreground-color-text"
-                      />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          {/* Color Scheme Section */}
+          <div className="space-y-4">
+            <Label className="text-sm font-medium">Color Scheme</Label>
+            
+            {/* Preset Color Combinations */}
+            <div className="space-y-3">
+              <p className="text-sm text-gray-600">Quick Presets</p>
+              <div className="grid grid-cols-4 gap-3">
+                {[
+                  { name: "Classic", fg: "#000000", bg: "#FFFFFF" },
+                  { name: "Ocean", fg: "#1e40af", bg: "#f0f9ff" },
+                  { name: "Forest", fg: "#166534", bg: "#f0fdf4" },
+                  { name: "Sunset", fg: "#dc2626", bg: "#fef2f2" },
+                  { name: "Purple", fg: "#7c3aed", bg: "#faf5ff" },
+                  { name: "Gold", fg: "#d97706", bg: "#fffbeb" },
+                  { name: "Dark", fg: "#ffffff", bg: "#111827" },
+                  { name: "Rose", fg: "#e11d48", bg: "#fff1f2" },
+                ].map((preset) => (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() => {
+                      form.setValue("foregroundColor", preset.fg);
+                      form.setValue("backgroundColor", preset.bg);
+                      handleColorChange("foregroundColor", preset.fg);
+                      handleColorChange("backgroundColor", preset.bg);
+                    }}
+                    className="flex flex-col items-center p-2 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
+                    data-testid={`preset-${preset.name.toLowerCase()}`}
+                  >
+                    <div className="w-8 h-8 rounded border border-gray-300 mb-1 relative overflow-hidden">
+                      <div 
+                        className="w-full h-full"
+                        style={{ backgroundColor: preset.bg }}
+                      >
+                        <div 
+                          className="w-2/3 h-2/3 m-auto mt-1"
+                          style={{ backgroundColor: preset.fg }}
+                        ></div>
+                      </div>
+                    </div>
+                    <span className="text-xs">{preset.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <FormField
-              control={form.control}
-              name="backgroundColor"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Background Color</FormLabel>
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="color"
-                      {...field}
-                      onChange={(e) => {
-                        field.onChange(e);
-                        handleColorChange("backgroundColor", e.target.value);
-                      }}
-                      className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
-                      data-testid="input-background-color"
-                    />
-                    <FormControl>
-                      <Input 
+            {/* Custom Color Inputs */}
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="foregroundColor"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Foreground Color</FormLabel>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="color"
                         {...field}
-                        className="flex-1"
-                        data-testid="input-background-color-text"
+                        onChange={(e) => {
+                          field.onChange(e);
+                          handleColorChange("foregroundColor", e.target.value);
+                        }}
+                        className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
+                        data-testid="input-foreground-color"
                       />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                      <FormControl>
+                        <Input 
+                          {...field}
+                          className="flex-1"
+                          onChange={(e) => {
+                            field.onChange(e);
+                            handleColorChange("foregroundColor", e.target.value);
+                          }}
+                          data-testid="input-foreground-color-text"
+                        />
+                      </FormControl>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="backgroundColor"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Background Color</FormLabel>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="color"
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          handleColorChange("backgroundColor", e.target.value);
+                        }}
+                        className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
+                        data-testid="input-background-color"
+                      />
+                      <FormControl>
+                        <Input 
+                          {...field}
+                          className="flex-1"
+                          onChange={(e) => {
+                            field.onChange(e);
+                            handleColorChange("backgroundColor", e.target.value);
+                          }}
+                          data-testid="input-background-color-text"
+                        />
+                      </FormControl>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
           </div>
 
           {/* Loading state or additional preview */}
