@@ -94,8 +94,8 @@ export function QrGenerator({ onSuccess, editingQrCode }: QrGeneratorProps) {
       form.setValue("foregroundColor", editingQrCode.foregroundColor || "#000000");
       form.setValue("backgroundColor", editingQrCode.backgroundColor || "#FFFFFF");
       setSelectedStyle(editingQrCode.style || "classic");
-    } else {
-      // Create new draft
+    } else if (!draftQrCode) {
+      // Only create new draft if we don't have one and we're not editing
       createDraftMutation.mutate();
     }
   }, [editingQrCode]);

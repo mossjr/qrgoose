@@ -237,7 +237,13 @@ export default function Dashboard() {
             <h1 className="text-3xl font-bold text-neutral mb-2">QR Code Dashboard</h1>
             <p className="text-gray-600">Manage and track your QR codes</p>
           </div>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
+            setIsCreateDialogOpen(open);
+            if (!open) {
+              // Reset editing state when dialog closes
+              setTimeout(() => setEditingQrCode(null), 100);
+            }
+          }}>
             <DialogTrigger asChild>
               <Button 
                 data-testid="button-create-qr"
@@ -255,7 +261,8 @@ export default function Dashboard() {
                 editingQrCode={editingQrCode}
                 onSuccess={() => {
                   setIsCreateDialogOpen(false);
-                  setEditingQrCode(null);
+                  // Reset editing state when dialog closes
+                  setTimeout(() => setEditingQrCode(null), 100);
                   queryClient.invalidateQueries({ queryKey: ["/api/qr-codes"] });
                   queryClient.invalidateQueries({ queryKey: ["/api/analytics/user"] });
                 }}
