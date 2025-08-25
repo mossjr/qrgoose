@@ -43,6 +43,7 @@ export const users = pgTable("users", {
 // QR Codes table
 export const qrCodes = pgTable("qr_codes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  shortCode: varchar("short_code", { length: 8 }).notNull().unique(),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: varchar("name").notNull(),
   url: text("url").notNull(),
@@ -98,6 +99,7 @@ export const insertUserSchema = createInsertSchema(users).omit({
 
 export const insertQrCodeSchema = createInsertSchema(qrCodes).omit({
   id: true,
+  shortCode: true,
   userId: true,
   createdAt: true,
   updatedAt: true,

@@ -406,8 +406,8 @@ export default function Dashboard() {
                             <div className="truncate font-medium" title={qrCode.url} data-testid={`text-qr-url-${qrCode.id}`}>
                               {qrCode.url}
                             </div>
-                            <div className="text-xs text-blue-600 font-mono truncate" title={`${window.location.origin}/qr/${qrCode.id}`}>
-                              {window.location.origin}/qr/{qrCode.id}
+                            <div className="text-xs text-blue-600 font-mono truncate" title={`${window.location.origin}/qr/${qrCode.shortCode}`}>
+                              {window.location.origin}/qr/{qrCode.shortCode}
                             </div>
                           </div>
                         </TableCell>
@@ -422,7 +422,7 @@ export default function Dashboard() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => window.open(`/qr/${qrCode.id}`, '_blank')}
+                              onClick={() => window.open(`/qr/${qrCode.shortCode}`, '_blank')}
                               data-testid={`button-view-${qrCode.id}`}
                             >
                               <Eye className="h-4 w-4" />
@@ -454,7 +454,7 @@ export default function Dashboard() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => copyToClipboard(`${window.location.origin}/qr/${qrCode.id}`)}
+                              onClick={() => copyToClipboard(`${window.location.origin}/qr/${qrCode.shortCode}`)}
                               data-testid={`button-copy-url-${qrCode.id}`}
                             >
                               <Copy className="h-4 w-4" />

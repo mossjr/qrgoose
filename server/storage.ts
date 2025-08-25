@@ -78,12 +78,38 @@ export class DatabaseStorage implements IStorage {
   }
 
   // QR Code operations
-  async createQrCode(qrCodeData: InsertQrCode & { userId: string }): Promise<QrCode> {
+  async createQrCode(qrCodeData: InsertQrCode & { userId: string; expiresAt?: Date | null }): Promise<QrCode> {
+    // Generate unique 8-character alphanumeric short code
+    let shortCode: string;
+    let isUnique = false;
+    
+    while (!isUnique) {
+      shortCode = this.generateShortCode();
+      const existing = await db
+        .select()
+        .from(qrCodes)
+        .where(eq(qrCodes.shortCode, shortCode))
+        .limit(1);
+      
+      if (existing.length === 0) {
+        isUnique = true;
+      }
+    }
+    
     const [qrCode] = await db
       .insert(qrCodes)
-      .values(qrCodeData)
+      .values({ ...qrCodeData, shortCode: shortCode! })
       .returning();
     return qrCode;
+  }
+
+  private generateShortCode(): string {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let result = '';
+    for (let i = 0; i < 8; i++) {
+      result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return result;
   }
 
   async getQrCodesByUserId(userId: string): Promise<QrCode[]> {
@@ -99,6 +125,14 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(qrCodes)
       .where(eq(qrCodes.id, id));
+    return qrCode;
+  }
+
+  async getQrCodeByShortCode(shortCode: string): Promise<QrCode | undefined> {
+    const [qrCode] = await db
+      .select()
+      .from(qrCodes)
+      .where(eq(qrCodes.shortCode, shortCode));
     return qrCode;
   }
 

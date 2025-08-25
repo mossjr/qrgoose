@@ -39,10 +39,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // QR Code redirect endpoint (public)
-  app.get('/qr/:id', async (req, res) => {
+  // QR Code redirect endpoint (public) - using short codes
+  app.get('/qr/:shortCode', async (req, res) => {
     try {
-      const qrCode = await storage.getQrCodeById(req.params.id);
+      const qrCode = await storage.getQrCodeByShortCode(req.params.shortCode);
       
       if (!qrCode || !qrCode.isActive) {
         return res.status(404).json({ message: "QR code not found" });
@@ -184,7 +184,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "QR code not found" });
       }
 
-      const qrUrl = `${req.protocol}://${req.get('host')}/qr/${qrCode.id}`;
+      const qrUrl = `${req.protocol}://${req.get('host')}/qr/${qrCode.shortCode}`;
       
       if (format === 'svg') {
         const svgString = await new Promise<string>((resolve, reject) => {
