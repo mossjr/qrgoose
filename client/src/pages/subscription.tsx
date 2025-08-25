@@ -137,6 +137,7 @@ export default function Subscription() {
       annualPrice: 6.99,
       features: [
         '10 QR codes',
+        'Vanity URLs',
         'No expiration',
         'Advanced analytics',
         'All export formats',
@@ -146,12 +147,13 @@ export default function Subscription() {
       popular: true
     },
     {
-      name: 'Enterprise',
-      tier: 'enterprise',
+      name: 'Unlimited',
+      tier: 'unlimited',
       monthlyPrice: 13.99,
       annualPrice: 11.99,
       features: [
         'Unlimited QR codes',
+        'Vanity URLs',
         'No expiration',
         'Advanced analytics',
         'All export formats',

@@ -167,7 +167,7 @@ export default function Dashboard() {
       free: 3,
       starter: 3,
       professional: 10,
-      enterprise: -1
+      unlimited: -1
     };
     
     const tier = (user as User)?.subscriptionTier || 'free';

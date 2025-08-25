@@ -35,7 +35,7 @@ export function getSubscriptionLimits(tier: string): { qrCodes: number; unlimite
     free: { qrCodes: 3, unlimited: false },
     starter: { qrCodes: 3, unlimited: false },
     professional: { qrCodes: 10, unlimited: false },
-    enterprise: { qrCodes: -1, unlimited: true },
+    unlimited: { qrCodes: -1, unlimited: true },
   };
   
   return limits[tier as keyof typeof limits] || limits.free;

@@ -42,6 +42,11 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
     queryKey: ['/api/config'],
   });
 
+  // Query for user subscription features
+  const { data: user } = useQuery<{ subscriptionTier: string }>({
+    queryKey: ['/api/auth/user'],
+  });
+
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {

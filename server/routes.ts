@@ -20,7 +20,20 @@ const SUBSCRIPTION_LIMITS = {
   free: 3,
   starter: 3,
   professional: 10,
-  enterprise: -1, // unlimited
+  unlimited: -1, // unlimited
+};
+
+const STRIPE_PRODUCTS = {
+  starter: process.env.PRODUCT_STARTER_ID,
+  professional: process.env.PRODUCT_PROFESSIONAL_ID,
+  unlimited: process.env.PRODUCT_UNLIMITED_ID,
+};
+
+const TIER_FEATURES = {
+  free: { vanityUrls: false },
+  starter: { vanityUrls: false },
+  professional: { vanityUrls: true },
+  unlimited: { vanityUrls: true },
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -78,6 +91,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Internal server error" });
     }
   });
+
+  // Helper function to check if user can use vanity URLs
+  async function canUseVanityUrls(userId: string): Promise<boolean> {
+    const user = await storage.getUser(userId);
+    if (!user || !user.stripeSubscriptionId) {
+      return TIER_FEATURES[user?.subscriptionTier as keyof typeof TIER_FEATURES]?.vanityUrls || false;
+    }
+
+    try {
+      const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+      const productId = subscription.items.data[0]?.price?.product;
+      
+      // Check if this is a Professional or Unlimited product
+      return productId === STRIPE_PRODUCTS.professional || productId === STRIPE_PRODUCTS.unlimited;
+    } catch (error) {
+      console.error("Error checking subscription:", error);
+      return false;
+    }
+  }
 
   // Create draft QR code with short URL immediately
   app.post('/api/qr-codes/draft', isAuthenticated, async (req: any, res) => {
@@ -169,8 +201,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const validatedData = insertQrCodeSchema.parse(req.body);
 
-      // Check if vanity URL is unique (if provided)
+      // Check if user can use vanity URLs and if vanity URL is unique
       if (validatedData.vanityUrl) {
+        const canUseVanity = await canUseVanityUrls(userId);
+        if (!canUseVanity) {
+          return res.status(403).json({ message: "Vanity URLs are only available with Professional and Unlimited plans." });
+        }
+        
         const vanityExists = await storage.checkVanityUrlExists(validatedData.vanityUrl);
         if (vanityExists) {
           return res.status(400).json({ message: "This custom URL is already taken. Please choose a different one." });
@@ -215,8 +252,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       delete updates.userId;
       delete updates.createdAt;
 
-      // Check if vanity URL is unique (if provided and different from current)
+      // Check if user can use vanity URLs and if vanity URL is unique
       if (updates.vanityUrl && updates.vanityUrl !== existingQrCode.vanityUrl) {
+        const canUseVanity = await canUseVanityUrls(userId);
+        if (!canUseVanity) {
+          return res.status(403).json({ message: "Vanity URLs are only available with Professional and Unlimited plans." });
+        }
+        
         const vanityExists = await storage.checkVanityUrlExists(updates.vanityUrl);
         if (vanityExists) {
           return res.status(400).json({ message: "This custom URL is already taken. Please choose a different one." });
@@ -358,7 +400,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { tier, billing } = req.body; // tier: starter/professional/enterprise, billing: monthly/annual
+      const { tier, billing } = req.body; // tier: starter/professional/unlimited, billing: monthly/annual
       
       const user = await storage.getUser(userId);
       if (!user) {
@@ -366,9 +408,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       if (user.stripeSubscriptionId) {
-        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
-        const latestInvoice = subscription.latest_invoice as Stripe.Invoice;
-        const paymentIntent = latestInvoice?.payment_intent as Stripe.PaymentIntent;
+        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId, {
+          expand: ['latest_invoice.payment_intent']
+        });
+        const latestInvoice = subscription.latest_invoice as Stripe.Invoice & {
+          payment_intent: Stripe.PaymentIntent | null;
+        };
+        const paymentIntent = latestInvoice?.payment_intent;
         return res.json({
           subscriptionId: subscription.id,
           clientSecret: paymentIntent?.client_secret,
@@ -389,25 +435,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customerId = customer.id;
       }
 
-      // Price mapping (you'll need to create these in Stripe dashboard)
-      const priceIds: Record<string, Record<string, string>> = {
-        starter: {
-          monthly: process.env.STRIPE_STARTER_MONTHLY_PRICE_ID || 'price_starter_monthly',
-          annual: process.env.STRIPE_STARTER_ANNUAL_PRICE_ID || 'price_starter_annual',
-        },
-        professional: {
-          monthly: process.env.STRIPE_PROFESSIONAL_MONTHLY_PRICE_ID || 'price_professional_monthly',
-          annual: process.env.STRIPE_PROFESSIONAL_ANNUAL_PRICE_ID || 'price_professional_annual',
-        },
-        enterprise: {
-          monthly: process.env.STRIPE_ENTERPRISE_MONTHLY_PRICE_ID || 'price_enterprise_monthly',
-          annual: process.env.STRIPE_ENTERPRISE_ANNUAL_PRICE_ID || 'price_enterprise_annual',
-        },
+      // Use Stripe Product IDs - Stripe will handle pricing automatically
+      const productIds: Record<string, string> = {
+        starter: STRIPE_PRODUCTS.starter!,
+        professional: STRIPE_PRODUCTS.professional!,
+        unlimited: STRIPE_PRODUCTS.unlimited!,
       };
 
-      const priceId = priceIds[tier]?.[billing];
+      const productId = productIds[tier];
+      if (!productId) {
+        return res.status(400).json({ message: 'Invalid subscription tier' });
+      }
+
+      // Get available prices for this product
+      const prices = await stripe.prices.list({
+        product: productId,
+        active: true,
+      });
+      
+      const priceId = prices.data.find(price => {
+        const isMonthly = price.recurring?.interval === 'month';
+        const isAnnual = price.recurring?.interval === 'year';
+        return billing === 'monthly' ? isMonthly : isAnnual;
+      })?.id;
+
       if (!priceId) {
-        return res.status(400).json({ message: 'Invalid subscription tier or billing period' });
+        return res.status(400).json({ message: 'No valid price found for this billing period' });
       }
 
       const subscription = await stripe.subscriptions.create({
@@ -419,8 +472,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await storage.updateUserStripeInfo(userId, customerId, subscription.id);
 
-      const latestInvoice = subscription.latest_invoice as Stripe.Invoice;
-      const paymentIntent = latestInvoice?.payment_intent as Stripe.PaymentIntent;
+      const latestInvoice = subscription.latest_invoice as Stripe.Invoice & {
+        payment_intent: Stripe.PaymentIntent | null;
+      };
+      const paymentIntent = latestInvoice?.payment_intent;
       res.json({
         subscriptionId: subscription.id,
         clientSecret: paymentIntent?.client_secret,

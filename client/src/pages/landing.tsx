@@ -434,7 +434,7 @@ export default function Landing() {
                 <Button 
                   className="w-full bg-accent hover:bg-accent/90"
                   onClick={handleLogin}
-                  data-testid="button-plan-enterprise"
+                  data-testid="button-plan-unlimited"
                 >
                   Choose Plan
                 </Button>

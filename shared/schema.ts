@@ -34,7 +34,7 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
-  subscriptionTier: varchar("subscription_tier").default("free"), // free, starter, professional, enterprise
+  subscriptionTier: varchar("subscription_tier").default("free"), // free, starter, professional, unlimited
   subscriptionStatus: varchar("subscription_status").default("active"), // active, canceled, expired
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
