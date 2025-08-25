@@ -26,10 +26,11 @@ type FormData = z.infer<typeof formSchema>;
 
 interface QrGeneratorProps {
   onSuccess?: () => void;
+  onCancel?: () => void;
   editingQrCode?: QrCodeType | null;
 }
 
-export function QrGenerator({ onSuccess, editingQrCode }: QrGeneratorProps) {
+export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorProps) {
   const { toast } = useToast();
   const [selectedStyle, setSelectedStyle] = useState("classic");
   const [draftQrCode, setDraftQrCode] = useState<QrCodeType | null>(null);
@@ -136,17 +137,19 @@ export function QrGenerator({ onSuccess, editingQrCode }: QrGeneratorProps) {
     },
   });
 
-  // Update preview when style changes (no auto-save)
+  // Update preview when style changes (debounced to reduce API calls)
   const handleStyleChange = (newStyle: string) => {
     setSelectedStyle(newStyle);
     form.setValue("style", newStyle);
-    setPreviewKey(prev => prev + 1); // Force QR code image refresh
+    // Debounce preview updates to reduce API calls
+    setTimeout(() => setPreviewKey(prev => prev + 1), 300);
   };
 
-  // Update preview when colors change (no auto-save)
+  // Update preview when colors change (debounced to reduce API calls)
   const handleColorChange = (field: "foregroundColor" | "backgroundColor", color: string) => {
     form.setValue(field, color);
-    setPreviewKey(prev => prev + 1); // Force QR code image refresh
+    // Debounce preview updates to reduce API calls
+    setTimeout(() => setPreviewKey(prev => prev + 1), 300);
   };
 
   const onSubmit = (data: FormData) => {
@@ -324,7 +327,13 @@ export function QrGenerator({ onSuccess, editingQrCode }: QrGeneratorProps) {
             <Button 
               type="button" 
               variant="outline"
-              onClick={() => form.reset()}
+              onClick={() => {
+                if (onCancel) {
+                  onCancel();
+                } else {
+                  form.reset();
+                }
+              }}
               data-testid="button-cancel"
             >
               Cancel

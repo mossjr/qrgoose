@@ -266,6 +266,11 @@ export default function Dashboard() {
                   queryClient.invalidateQueries({ queryKey: ["/api/qr-codes"] });
                   queryClient.invalidateQueries({ queryKey: ["/api/analytics/user"] });
                 }}
+                onCancel={() => {
+                  setIsCreateDialogOpen(false);
+                  // Reset editing state when canceling
+                  setTimeout(() => setEditingQrCode(null), 100);
+                }}
               />
             </DialogContent>
           </Dialog>
