@@ -75,6 +75,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create draft QR code with short URL immediately
+  app.post('/api/qr-codes/draft', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check subscription limits
+      const activeCount = await storage.getActiveQrCodesCount(userId);
+      const limit = SUBSCRIPTION_LIMITS[user.subscriptionTier as keyof typeof SUBSCRIPTION_LIMITS];
+      
+      if (limit !== -1 && activeCount >= limit) {
+        return res.status(403).json({ 
+          message: `You have reached your plan limit of ${limit} QR codes. Please upgrade your subscription.` 
+        });
+      }
+
+      // Set expiration for free tier
+      let expiresAt = null;
+      if (user.subscriptionTier === 'free') {
+        expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 14); // 14 days from now
+      }
+
+      // Create draft QR code with placeholder URL
+      const qrCode = await storage.createQrCode({
+        name: "Untitled QR Code",
+        url: "https://example.com", // Placeholder URL
+        style: "classic",
+        foregroundColor: "#000000",
+        backgroundColor: "#FFFFFF",
+        userId,
+        expiresAt,
+      });
+
+      res.status(201).json(qrCode);
+    } catch (error) {
+      console.error("Error creating draft QR code:", error);
+      res.status(500).json({ message: "Failed to create draft QR code" });
+    }
+  });
+
   // QR Code CRUD endpoints
   app.get('/api/qr-codes', isAuthenticated, async (req: any, res) => {
     try {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { QrCode } from "lucide-react";
+import type { QrCode as QrCodeType } from "@shared/schema";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -30,6 +31,8 @@ interface QrGeneratorProps {
 export function QrGenerator({ onSuccess }: QrGeneratorProps) {
   const { toast } = useToast();
   const [selectedStyle, setSelectedStyle] = useState("classic");
+  const [draftQrCode, setDraftQrCode] = useState<QrCodeType | null>(null);
+  const [previewKey, setPreviewKey] = useState(0); // Force reload of QR code image
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -42,18 +45,20 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
     },
   });
 
-  const createQrCodeMutation = useMutation({
-    mutationFn: async (data: FormData) => {
-      const response = await apiRequest("POST", "/api/qr-codes", data);
+  // Create draft QR code immediately when component mounts
+  const createDraftMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/qr-codes/draft");
       return response.json();
     },
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "QR code created successfully!",
-      });
-      form.reset();
-      onSuccess?.();
+    onSuccess: (qrCode: QrCodeType) => {
+      setDraftQrCode(qrCode);
+      // Update form with draft data
+      form.setValue("name", qrCode.name);
+      form.setValue("style", qrCode.style || "classic");
+      form.setValue("foregroundColor", qrCode.foregroundColor || "#000000");
+      form.setValue("backgroundColor", qrCode.backgroundColor || "#FFFFFF");
+      setSelectedStyle(qrCode.style || "classic");
     },
     onError: (error: any) => {
       if (isUnauthorizedError(error)) {
@@ -77,11 +82,92 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
     },
   });
 
+  // Create draft on mount
+  useEffect(() => {
+    createDraftMutation.mutate();
+  }, []);
+
+  // Update existing QR code
+  const updateQrCodeMutation = useMutation({
+    mutationFn: async (data: FormData) => {
+      if (!draftQrCode) throw new Error("No draft QR code to update");
+      const response = await apiRequest("PATCH", `/api/qr-codes/${draftQrCode.id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "QR code saved successfully!",
+      });
+      onSuccess?.();
+    },
+    onError: (error: any) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      
+      const message = error.message || "Failed to save QR code";
+      toast({
+        title: "Error",
+        description: message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update preview when style changes
+  const handleStyleChange = (newStyle: string) => {
+    setSelectedStyle(newStyle);
+    form.setValue("style", newStyle);
+    setPreviewKey(prev => prev + 1); // Force QR code image refresh
+    
+    // Update the draft QR code style immediately
+    if (draftQrCode) {
+      updateQrCodeMutation.mutate({
+        name: form.getValues("name") || "Untitled QR Code",
+        url: form.getValues("url") || "https://example.com",
+        style: newStyle,
+        foregroundColor: form.getValues("foregroundColor"),
+        backgroundColor: form.getValues("backgroundColor"),
+      });
+    }
+  };
+
+  // Update preview when colors change
+  const handleColorChange = (field: "foregroundColor" | "backgroundColor", color: string) => {
+    form.setValue(field, color);
+    setPreviewKey(prev => prev + 1); // Force QR code image refresh
+    
+    // Update the draft QR code color immediately
+    if (draftQrCode) {
+      updateQrCodeMutation.mutate({
+        name: form.getValues("name") || "Untitled QR Code",
+        url: form.getValues("url") || "https://example.com",
+        style: form.getValues("style"),
+        foregroundColor: form.getValues("foregroundColor"),
+        backgroundColor: form.getValues("backgroundColor"),
+      });
+    }
+  };
+
   const onSubmit = (data: FormData) => {
-    createQrCodeMutation.mutate({
-      ...data,
-      style: selectedStyle,
-    });
+    if (!draftQrCode) {
+      toast({
+        title: "Error",
+        description: "No QR code to save",
+        variant: "destructive",
+      });
+      return;
+    }
+    updateQrCodeMutation.mutate(data);
   };
 
   const styles = [
@@ -131,6 +217,27 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
             )}
           />
 
+          {/* QR Code Preview */}
+          {draftQrCode && (
+            <div className="space-y-3">
+              <Label>QR Code Preview</Label>
+              <div className="flex flex-col items-center space-y-3">
+                <div className="border border-gray-200 rounded-lg p-4 bg-white">
+                  <img 
+                    key={previewKey}
+                    src={`/api/qr-codes/${draftQrCode.id}/generate?format=png&t=${previewKey}`}
+                    alt="QR Code Preview"
+                    className="w-48 h-48 object-contain"
+                    data-testid="qr-preview"
+                  />
+                </div>
+                <div className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded">
+                  {window.location.origin}/qr/{draftQrCode.shortCode}
+                </div>
+              </div>
+            </div>
+          )}
+
           <div>
             <Label className="text-sm font-medium">QR Code Style</Label>
             <div className="grid grid-cols-3 gap-4 mt-2">
@@ -140,10 +247,7 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
                   className={`cursor-pointer transition-colors ${
                     selectedStyle === style.id ? 'border-primary bg-primary/5' : 'border-gray-200'
                   }`}
-                  onClick={() => {
-                    setSelectedStyle(style.id);
-                    form.setValue('style', style.id);
-                  }}
+                  onClick={() => handleStyleChange(style.id)}
                   data-testid={`style-option-${style.id}`}
                 >
                   <CardContent className="p-4 text-center">
@@ -166,6 +270,10 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
                     <input
                       type="color"
                       {...field}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        handleColorChange("foregroundColor", e.target.value);
+                      }}
                       className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
                       data-testid="input-foreground-color"
                     />
@@ -192,6 +300,10 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
                     <input
                       type="color"
                       {...field}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        handleColorChange("backgroundColor", e.target.value);
+                      }}
                       className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
                       data-testid="input-background-color"
                     />
@@ -209,23 +321,13 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
             />
           </div>
 
-          {/* QR Code Preview */}
-          <Card className="bg-gray-50">
-            <CardContent className="p-6">
-              <h4 className="text-sm font-medium text-gray-700 mb-4">QR Code Preview</h4>
-              <div className="flex justify-center">
-                <div 
-                  className="w-48 h-48 border rounded-lg flex items-center justify-center"
-                  style={{ 
-                    backgroundColor: form.watch('backgroundColor'),
-                    color: form.watch('foregroundColor')
-                  }}
-                >
-                  <QrCode size={120} />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Loading state or additional preview */}
+          {createDraftMutation.isPending && (
+            <div className="text-center py-4">
+              <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+              <p className="text-sm text-gray-600 mt-2">Generating QR code...</p>
+            </div>
+          )}
 
           <div className="flex justify-end space-x-3">
             <Button 
@@ -238,10 +340,10 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
             </Button>
             <Button 
               type="submit"
-              disabled={createQrCodeMutation.isPending}
-              data-testid="button-create-qr-code"
+              disabled={updateQrCodeMutation.isPending || !draftQrCode}
+              data-testid="button-save-qr-code"
             >
-              {createQrCodeMutation.isPending ? "Creating..." : "Create QR Code"}
+              {updateQrCodeMutation.isPending ? "Saving..." : "Save QR Code"}
             </Button>
           </div>
         </form>
