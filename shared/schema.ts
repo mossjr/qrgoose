@@ -44,6 +44,7 @@ export const users = pgTable("users", {
 export const qrCodes = pgTable("qr_codes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   shortCode: varchar("short_code", { length: 8 }).notNull().unique(),
+  vanityUrl: varchar("vanity_url", { length: 50 }).unique(),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: varchar("name").notNull(),
   url: text("url").notNull(),
@@ -106,6 +107,7 @@ export const insertQrCodeSchema = createInsertSchema(qrCodes).omit({
 }).extend({
   name: z.string().min(1, "Name is required"),
   url: z.string().url("Must be a valid URL"),
+  vanityUrl: z.string().min(3, "Vanity URL must be at least 3 characters").max(50, "Vanity URL must be at most 50 characters").regex(/^[a-zA-Z0-9-_]+$/, "Vanity URL can only contain letters, numbers, hyphens, and underscores").optional()
 });
 
 export const insertQrScanSchema = createInsertSchema(qrScans).omit({

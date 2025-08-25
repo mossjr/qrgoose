@@ -39,10 +39,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // QR Code redirect endpoint (public) - using short codes
-  app.get('/qr/:shortCode', async (req, res) => {
+  // QR Code redirect endpoint (public) - using short codes or vanity URLs
+  app.get('/qr/:identifier', async (req, res) => {
     try {
-      const qrCode = await storage.getQrCodeByShortCode(req.params.shortCode);
+      // Try to find by vanity URL first, then by short code
+      let qrCode = await storage.getQrCodeByVanityUrl(req.params.identifier);
+      if (!qrCode) {
+        qrCode = await storage.getQrCodeByShortCode(req.params.identifier);
+      }
       
       if (!qrCode || !qrCode.isActive) {
         return res.status(404).json({ message: "QR code not found" });
@@ -109,6 +113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         style: "classic",
         foregroundColor: "#000000",
         backgroundColor: "#FFFFFF",
+        vanityUrl: undefined, // No vanity URL for drafts
         userId,
         expiresAt,
       });
@@ -117,6 +122,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating draft QR code:", error);
       res.status(500).json({ message: "Failed to create draft QR code" });
+    }
+  });
+
+  // Check if vanity URL is available
+  app.get('/api/qr-codes/check-vanity/:vanityUrl', isAuthenticated, async (req, res) => {
+    try {
+      const exists = await storage.checkVanityUrlExists(req.params.vanityUrl);
+      res.json({ available: !exists });
+    } catch (error) {
+      console.error("Error checking vanity URL:", error);
+      res.status(500).json({ message: "Failed to check vanity URL" });
     }
   });
 
@@ -152,6 +168,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const validatedData = insertQrCodeSchema.parse(req.body);
+
+      // Check if vanity URL is unique (if provided)
+      if (validatedData.vanityUrl) {
+        const vanityExists = await storage.checkVanityUrlExists(validatedData.vanityUrl);
+        if (vanityExists) {
+          return res.status(400).json({ message: "This custom URL is already taken. Please choose a different one." });
+        }
+      }
       
       // Set expiration for free tier
       let expiresAt = null;
@@ -191,6 +215,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       delete updates.userId;
       delete updates.createdAt;
 
+      // Check if vanity URL is unique (if provided and different from current)
+      if (updates.vanityUrl && updates.vanityUrl !== existingQrCode.vanityUrl) {
+        const vanityExists = await storage.checkVanityUrlExists(updates.vanityUrl);
+        if (vanityExists) {
+          return res.status(400).json({ message: "This custom URL is already taken. Please choose a different one." });
+        }
+      }
+
       const updatedQrCode = await storage.updateQrCode(qrCodeId, updates);
       res.json(updatedQrCode);
     } catch (error) {
@@ -229,7 +261,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "QR code not found" });
       }
 
-      const qrUrl = `${req.protocol}://${req.get('host')}/qr/${qrCode.shortCode}`;
+      // Use vanity URL if available, otherwise use short code
+      const identifier = qrCode.vanityUrl || qrCode.shortCode;
+      const qrUrl = `${req.protocol}://${req.get('host')}/qr/${identifier}`;
       
       if (format === 'svg') {
         const svgString = await new Promise<string>((resolve, reject) => {

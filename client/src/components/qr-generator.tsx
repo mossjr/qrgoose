@@ -17,6 +17,7 @@ import type { QrCode as QrCodeType } from "@shared/schema";
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
   url: z.string().url("Must be a valid URL"),
+  vanityUrl: z.string().min(3, "Vanity URL must be at least 3 characters").max(50, "Vanity URL must be at most 50 characters").regex(/^[a-zA-Z0-9-_]+$/, "Vanity URL can only contain letters, numbers, hyphens, and underscores").optional().or(z.literal("")),
   style: z.string().default("classic"),
   foregroundColor: z.string().default("#000000"),
   backgroundColor: z.string().default("#FFFFFF"),
@@ -41,6 +42,7 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
     defaultValues: {
       name: "",
       url: "",
+      vanityUrl: "",
       style: "classic",
       foregroundColor: "#000000",
       backgroundColor: "#FFFFFF",
@@ -57,6 +59,7 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
       setDraftQrCode(qrCode);
       // Update form with draft data
       form.setValue("name", qrCode.name);
+      form.setValue("vanityUrl", qrCode.vanityUrl || "");
       form.setValue("style", qrCode.style || "classic");
       form.setValue("foregroundColor", qrCode.foregroundColor || "#000000");
       form.setValue("backgroundColor", qrCode.backgroundColor || "#FFFFFF");
@@ -91,6 +94,7 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
       setDraftQrCode(editingQrCode);
       form.setValue("name", editingQrCode.name);
       form.setValue("url", editingQrCode.url);
+      form.setValue("vanityUrl", editingQrCode.vanityUrl || "");
       form.setValue("style", editingQrCode.style || "classic");
       form.setValue("foregroundColor", editingQrCode.foregroundColor || "#000000");
       form.setValue("backgroundColor", editingQrCode.backgroundColor || "#FFFFFF");
@@ -211,6 +215,37 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
             )}
           />
 
+          <FormField
+            control={form.control}
+            name="vanityUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Custom URL (Optional)</FormLabel>
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm text-gray-500 whitespace-nowrap">
+                    {window.location.origin}/qr/
+                  </span>
+                  <FormControl>
+                    <Input 
+                      placeholder="my-company"
+                      {...field}
+                      onChange={(e) => {
+                        const value = e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, '');
+                        field.onChange(value);
+                        setPreviewKey(prev => prev + 1);
+                      }}
+                      data-testid="input-vanity-url"
+                    />
+                  </FormControl>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Leave empty to use auto-generated code. Only letters, numbers, hyphens, and underscores.
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           {/* QR Code Preview */}
           {draftQrCode && (
             <div className="space-y-3">
@@ -226,7 +261,7 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
                   />
                 </div>
                 <div className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded">
-                  {window.location.origin}/qr/{draftQrCode.shortCode}
+                  {window.location.origin}/qr/{form.getValues("vanityUrl") || draftQrCode.shortCode}
                 </div>
               </div>
             </div>

@@ -22,6 +22,9 @@ export interface IStorage {
   createQrCode(qrCode: InsertQrCode & { userId: string }): Promise<QrCode>;
   getQrCodesByUserId(userId: string): Promise<QrCode[]>;
   getQrCodeById(id: string): Promise<QrCode | undefined>;
+  getQrCodeByShortCode(shortCode: string): Promise<QrCode | undefined>;
+  getQrCodeByVanityUrl(vanityUrl: string): Promise<QrCode | undefined>;
+  checkVanityUrlExists(vanityUrl: string): Promise<boolean>;
   updateQrCode(id: string, updates: Partial<QrCode>): Promise<QrCode | undefined>;
   deleteQrCode(id: string): Promise<boolean>;
   getActiveQrCodesCount(userId: string): Promise<number>;
@@ -134,6 +137,22 @@ export class DatabaseStorage implements IStorage {
       .from(qrCodes)
       .where(eq(qrCodes.shortCode, shortCode));
     return qrCode;
+  }
+
+  async getQrCodeByVanityUrl(vanityUrl: string): Promise<QrCode | undefined> {
+    const [qrCode] = await db
+      .select()
+      .from(qrCodes)
+      .where(eq(qrCodes.vanityUrl, vanityUrl));
+    return qrCode;
+  }
+
+  async checkVanityUrlExists(vanityUrl: string): Promise<boolean> {
+    const [existing] = await db
+      .select({ id: qrCodes.id })
+      .from(qrCodes)
+      .where(eq(qrCodes.vanityUrl, vanityUrl));
+    return !!existing;
   }
 
   async updateQrCode(id: string, updates: Partial<QrCode>): Promise<QrCode | undefined> {
