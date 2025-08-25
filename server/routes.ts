@@ -378,6 +378,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Daily analytics breakdown by QR code for chart
+  app.get('/api/analytics/daily-breakdown', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const analytics = await storage.getDailyAnalyticsBreakdown(userId);
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching daily analytics breakdown:", error);
+      res.status(500).json({ message: "Failed to fetch daily analytics" });
+    }
+  });
+
   app.get('/api/analytics/qr-code/:id', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

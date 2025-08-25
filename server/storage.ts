@@ -43,6 +43,10 @@ export interface IStorage {
     totalScans: number;
     scansThisMonth: number;
   }>;
+  getDailyAnalyticsBreakdown(userId: string): Promise<Array<{
+    date: string;
+    [qrCodeName: string]: string | number;
+  }>>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -312,6 +316,54 @@ export class DatabaseStorage implements IStorage {
       totalScans: totalScansResult[0]?.count || 0,
       scansThisMonth: monthlyScansResult[0]?.count || 0,
     };
+  }
+
+  async getDailyAnalyticsBreakdown(userId: string): Promise<Array<{
+    date: string;
+    [qrCodeName: string]: string | number;
+  }>> {
+    // Get scan data for last 30 days, grouped by day and QR code
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const scansByDayAndQrCode = await db
+      .select({
+        date: sql<string>`DATE(qr_scans.scanned_at)`,
+        qrCodeId: qrScans.qrCodeId,
+        qrCodeName: qrCodes.name,
+        count: count(),
+      })
+      .from(qrScans)
+      .innerJoin(qrCodes, eq(qrScans.qrCodeId, qrCodes.id))
+      .where(
+        and(
+          eq(qrCodes.userId, userId),
+          gte(qrScans.scannedAt, thirtyDaysAgo)
+        )
+      )
+      .groupBy(sql`DATE(qr_scans.scanned_at)`, qrScans.qrCodeId, qrCodes.name)
+      .orderBy(sql`DATE(qr_scans.scanned_at)`);
+
+    // Transform data into chart format
+    const chartData: { [date: string]: any } = {};
+    
+    // Initialize all dates in the last 30 days
+    for (let i = 29; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      chartData[dateStr] = { date: dateStr };
+    }
+
+    // Populate with scan data
+    scansByDayAndQrCode.forEach(row => {
+      if (!chartData[row.date]) {
+        chartData[row.date] = { date: row.date };
+      }
+      chartData[row.date][row.qrCodeName] = row.count;
+    });
+
+    return Object.values(chartData);
   }
 }
 
