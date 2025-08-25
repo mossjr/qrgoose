@@ -47,6 +47,13 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
     queryKey: ['/api/auth/user'],
   });
 
+  // Query for QR code analytics when editing
+  const { data: qrAnalytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: ['/api/analytics/qr-code', editingQrCode?.id],
+    enabled: !!editingQrCode?.id,
+    retry: false,
+  });
+
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -186,6 +193,54 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
 
   return (
     <div className="space-y-6">
+      {/* Analytics Section for Editing */}
+      {editingQrCode && (
+        <div className="bg-gray-50 rounded-lg p-4">
+          <h3 className="text-lg font-medium text-gray-900 mb-3">QR Code Analytics</h3>
+          {analyticsLoading ? (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="bg-white rounded-lg p-3">
+                  <div className="h-4 bg-gray-200 rounded animate-pulse mb-1"></div>
+                  <div className="h-6 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+              ))}
+            </div>
+          ) : qrAnalytics ? (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-white rounded-lg p-3">
+                <div className="text-sm text-gray-600">Total Scans</div>
+                <div className="text-2xl font-bold text-gray-900" data-testid="analytics-total-scans">
+                  {qrAnalytics.totalScans || 0}
+                </div>
+              </div>
+              <div className="bg-white rounded-lg p-3">
+                <div className="text-sm text-gray-600">This Month</div>
+                <div className="text-2xl font-bold text-blue-600" data-testid="analytics-monthly-scans">
+                  {qrAnalytics.scansThisMonth || 0}
+                </div>
+              </div>
+              <div className="bg-white rounded-lg p-3">
+                <div className="text-sm text-gray-600">Top Country</div>
+                <div className="text-lg font-semibold text-gray-900" data-testid="analytics-top-country">
+                  {qrAnalytics.topCountries?.[0]?.country || 'N/A'}
+                </div>
+              </div>
+              <div className="bg-white rounded-lg p-3">
+                <div className="text-sm text-gray-600">Top Device</div>
+                <div className="text-lg font-semibold text-gray-900" data-testid="analytics-top-device">
+                  {qrAnalytics.topDevices?.[0]?.device || 'N/A'}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-gray-500 text-center py-4">
+              No analytics data available yet
+            </div>
+          )}
+        </div>
+      )}
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <FormField

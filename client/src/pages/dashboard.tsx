@@ -56,6 +56,35 @@ export default function Dashboard() {
     retry: false,
   });
 
+  // Fetch analytics for all QR codes
+  const qrCodeIds = qrCodes.map((qr: QrCodeType) => qr.id);
+  const { data: allQrAnalytics = {} } = useQuery({
+    queryKey: ["/api/qr-codes/analytics", qrCodeIds],
+    queryFn: async () => {
+      if (qrCodeIds.length === 0) return {};
+      
+      const analyticsPromises = qrCodeIds.map(async (id: string) => {
+        try {
+          const response = await fetch(`/api/analytics/qr-code/${id}`, {
+            credentials: 'include',
+          });
+          if (response.ok) {
+            const data = await response.json();
+            return { [id]: data };
+          }
+        } catch (error) {
+          console.error(`Failed to fetch analytics for QR code ${id}:`, error);
+        }
+        return { [id]: { totalScans: 0, scansThisMonth: 0 } };
+      });
+      
+      const results = await Promise.all(analyticsPromises);
+      return results.reduce((acc, curr) => ({ ...acc, ...curr }), {});
+    },
+    enabled: !!user && qrCodeIds.length > 0,
+    retry: false,
+  });
+
   // Fetch user analytics
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
     queryKey: ["/api/analytics/user"],
@@ -400,6 +429,7 @@ export default function Dashboard() {
                     <TableRow>
                       <TableHead>QR Code</TableHead>
                       <TableHead>URL</TableHead>
+                      <TableHead>Stats</TableHead>
                       <TableHead>Created</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Actions</TableHead>
@@ -445,6 +475,16 @@ export default function Dashboard() {
                             </a>
                             <div className="text-xs text-gray-600 font-mono truncate" title={`${config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/${qrCode.vanityUrl || qrCode.shortCode}`}>
                               {config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/{qrCode.vanityUrl || qrCode.shortCode}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            <div className="text-sm font-medium" data-testid={`text-qr-total-scans-${qrCode.id}`}>
+                              {allQrAnalytics[qrCode.id]?.totalScans || 0} scans
+                            </div>
+                            <div className="text-xs text-gray-500" data-testid={`text-qr-monthly-scans-${qrCode.id}`}>
+                              {allQrAnalytics[qrCode.id]?.scansThisMonth || 0} this month
                             </div>
                           </div>
                         </TableCell>
