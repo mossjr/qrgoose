@@ -63,6 +63,11 @@ export default function Dashboard() {
     retry: false,
   });
 
+  // Fetch config for HOST_URL
+  const { data: config } = useQuery<{ hostUrl: string }>({
+    queryKey: ['/api/config'],
+  });
+
   // Delete QR code mutation
   const deleteQrCodeMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -412,20 +417,34 @@ export default function Dashboard() {
                               data-testid={`img-qr-code-${qrCode.id}`}
                             />
                             <div>
-                              <div className="font-medium text-gray-900" data-testid={`text-qr-name-${qrCode.id}`}>
+                              <button 
+                                className="font-medium text-gray-900 hover:text-blue-600 text-left transition-colors cursor-pointer" 
+                                onClick={() => {
+                                  setEditingQrCode(qrCode);
+                                  setIsCreateDialogOpen(true);
+                                }}
+                                data-testid={`text-qr-name-${qrCode.id}`}
+                              >
                                 {qrCode.name}
-                              </div>
+                              </button>
                               <div className="text-sm text-gray-500">#{qrCode.id.slice(0, 8)}</div>
                             </div>
                           </div>
                         </TableCell>
                         <TableCell className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="truncate font-medium" title={qrCode.url} data-testid={`text-qr-url-${qrCode.id}`}>
+                            <a 
+                              href={qrCode.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="truncate font-medium text-blue-600 hover:text-blue-800 hover:underline block" 
+                              title={qrCode.url} 
+                              data-testid={`text-qr-url-${qrCode.id}`}
+                            >
                               {qrCode.url}
-                            </div>
-                            <div className="text-xs text-blue-600 font-mono truncate" title={`${window.location.origin}/qr/${qrCode.vanityUrl || qrCode.shortCode}`}>
-                              {window.location.origin}/qr/{qrCode.vanityUrl || qrCode.shortCode}
+                            </a>
+                            <div className="text-xs text-gray-600 font-mono truncate" title={`${config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/${qrCode.vanityUrl || qrCode.shortCode}`}>
+                              {config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/{qrCode.vanityUrl || qrCode.shortCode}
                             </div>
                           </div>
                         </TableCell>
