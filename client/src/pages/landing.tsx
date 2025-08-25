@@ -34,8 +34,8 @@ export default function Landing() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <div className="flex-shrink-0 flex items-center">
-                <QrCode className="text-primary text-2xl mr-2" />
-                <span className="text-xl font-bold text-neutral">QRGen Pro</span>
+                <img src="/qr-goose-logo.png" alt="QR Goose" className="h-8 w-8 mr-2" />
+                <span className="text-xl font-bold text-neutral">QR Goose</span>
               </div>
               <div className="hidden md:block ml-10">
                 <div className="flex items-baseline space-x-4">
@@ -521,11 +521,11 @@ export default function Landing() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center mb-4">
-                <QrCode className="text-primary text-2xl mr-2" />
-                <span className="text-xl font-bold">QRGen Pro</span>
+                <img src="/qr-goose-logo.png" alt="QR Goose" className="h-8 w-8 mr-2" />
+                <span className="text-xl font-bold">QR Goose</span>
               </div>
               <p className="text-gray-400">
-                Professional QR code management for modern businesses.
+                Professional QR code management with a touch of elegance. Fly high with QR Goose!
               </p>
             </div>
             <div>

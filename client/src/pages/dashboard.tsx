@@ -197,8 +197,8 @@ export default function Dashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <QrCode className="text-primary text-2xl mr-2" />
-              <span className="text-xl font-bold text-neutral">QRGen Pro</span>
+              <img src="/qr-goose-logo.png" alt="QR Goose" className="h-8 w-8 mr-2" />
+              <span className="text-xl font-bold text-neutral">QR Goose</span>
             </div>
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">

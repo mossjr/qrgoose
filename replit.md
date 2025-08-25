@@ -1,6 +1,6 @@
 # Overview
 
-QRGen Pro is a modern full-stack web application for creating, managing, and tracking QR codes with advanced analytics and subscription tiers. Built as a Software-as-a-Service (SaaS) platform, it allows users to generate custom QR codes, track their usage through detailed analytics, and manage subscriptions through Stripe integration. The application features a React frontend with shadcn/ui components, an Express.js backend, PostgreSQL database with Drizzle ORM, and Replit authentication.
+QR Goose is a modern full-stack web application for creating, managing, and tracking QR codes with advanced analytics and subscription tiers. Built as a Software-as-a-Service (SaaS) platform, it allows users to generate custom QR codes, track their usage through detailed analytics, and manage subscriptions through Stripe integration. The application features a React frontend with shadcn/ui components, an Express.js backend, PostgreSQL database with Drizzle ORM, and Replit authentication.
 
 # User Preferences
 
