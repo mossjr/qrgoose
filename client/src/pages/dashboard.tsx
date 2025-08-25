@@ -32,6 +32,7 @@ export default function Dashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [editingQrCode, setEditingQrCode] = useState<QrCodeType | null>(null);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -238,18 +239,23 @@ export default function Dashboard() {
           </div>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button data-testid="button-create-qr">
+              <Button 
+                data-testid="button-create-qr"
+                onClick={() => setEditingQrCode(null)}
+              >
                 <Plus className="mr-2 h-4 w-4" />
                 Create New QR Code
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Create New QR Code</DialogTitle>
+                <DialogTitle>{editingQrCode ? 'Edit QR Code' : 'Create New QR Code'}</DialogTitle>
               </DialogHeader>
               <QrGenerator 
+                editingQrCode={editingQrCode}
                 onSuccess={() => {
                   setIsCreateDialogOpen(false);
+                  setEditingQrCode(null);
                   queryClient.invalidateQueries({ queryKey: ["/api/qr-codes"] });
                   queryClient.invalidateQueries({ queryKey: ["/api/analytics/user"] });
                 }}
@@ -426,6 +432,17 @@ export default function Dashboard() {
                               data-testid={`button-view-${qrCode.id}`}
                             >
                               <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setEditingQrCode(qrCode);
+                                setIsCreateDialogOpen(true);
+                              }}
+                              data-testid={`button-edit-${qrCode.id}`}
+                            >
+                              <Edit className="h-4 w-4" />
                             </Button>
                             <Button
                               variant="ghost"

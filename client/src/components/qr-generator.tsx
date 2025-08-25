@@ -26,9 +26,10 @@ type FormData = z.infer<typeof formSchema>;
 
 interface QrGeneratorProps {
   onSuccess?: () => void;
+  editingQrCode?: QrCodeType | null;
 }
 
-export function QrGenerator({ onSuccess }: QrGeneratorProps) {
+export function QrGenerator({ onSuccess, editingQrCode }: QrGeneratorProps) {
   const { toast } = useToast();
   const [selectedStyle, setSelectedStyle] = useState("classic");
   const [draftQrCode, setDraftQrCode] = useState<QrCodeType | null>(null);
@@ -82,10 +83,22 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
     },
   });
 
-  // Create draft on mount
+  // Create draft on mount or use existing QR code for editing
   useEffect(() => {
-    createDraftMutation.mutate();
-  }, []);
+    if (editingQrCode) {
+      // We're editing an existing QR code
+      setDraftQrCode(editingQrCode);
+      form.setValue("name", editingQrCode.name);
+      form.setValue("url", editingQrCode.url);
+      form.setValue("style", editingQrCode.style || "classic");
+      form.setValue("foregroundColor", editingQrCode.foregroundColor || "#000000");
+      form.setValue("backgroundColor", editingQrCode.backgroundColor || "#FFFFFF");
+      setSelectedStyle(editingQrCode.style || "classic");
+    } else {
+      // Create new draft
+      createDraftMutation.mutate();
+    }
+  }, [editingQrCode]);
 
   // Update existing QR code
   const updateQrCodeMutation = useMutation({
@@ -123,39 +136,17 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
     },
   });
 
-  // Update preview when style changes
+  // Update preview when style changes (no auto-save)
   const handleStyleChange = (newStyle: string) => {
     setSelectedStyle(newStyle);
     form.setValue("style", newStyle);
     setPreviewKey(prev => prev + 1); // Force QR code image refresh
-    
-    // Update the draft QR code style immediately
-    if (draftQrCode) {
-      updateQrCodeMutation.mutate({
-        name: form.getValues("name") || "Untitled QR Code",
-        url: form.getValues("url") || "https://example.com",
-        style: newStyle,
-        foregroundColor: form.getValues("foregroundColor"),
-        backgroundColor: form.getValues("backgroundColor"),
-      });
-    }
   };
 
-  // Update preview when colors change
+  // Update preview when colors change (no auto-save)
   const handleColorChange = (field: "foregroundColor" | "backgroundColor", color: string) => {
     form.setValue(field, color);
     setPreviewKey(prev => prev + 1); // Force QR code image refresh
-    
-    // Update the draft QR code color immediately
-    if (draftQrCode) {
-      updateQrCodeMutation.mutate({
-        name: form.getValues("name") || "Untitled QR Code",
-        url: form.getValues("url") || "https://example.com",
-        style: form.getValues("style"),
-        foregroundColor: form.getValues("foregroundColor"),
-        backgroundColor: form.getValues("backgroundColor"),
-      });
-    }
   };
 
   const onSubmit = (data: FormData) => {
@@ -225,7 +216,7 @@ export function QrGenerator({ onSuccess }: QrGeneratorProps) {
                 <div className="border border-gray-200 rounded-lg p-4 bg-white">
                   <img 
                     key={previewKey}
-                    src={`/api/qr-codes/${draftQrCode.id}/generate?format=png&t=${previewKey}`}
+                    src={`/api/qr-codes/${draftQrCode.id}/generate?format=png&t=${previewKey}&style=${form.getValues("style")}&fg=${encodeURIComponent(form.getValues("foregroundColor"))}&bg=${encodeURIComponent(form.getValues("backgroundColor"))}`}
                     alt="QR Code Preview"
                     className="w-48 h-48 object-contain"
                     data-testid="qr-preview"
