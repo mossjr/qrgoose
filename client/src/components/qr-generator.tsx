@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -36,6 +36,11 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
   const [selectedStyle, setSelectedStyle] = useState("classic");
   const [draftQrCode, setDraftQrCode] = useState<QrCodeType | null>(null);
   const [previewKey, setPreviewKey] = useState(0); // Force reload of QR code image
+
+  // Query for app configuration (including HOST_URL)
+  const { data: config } = useQuery<{ hostUrl: string }>({
+    queryKey: ['/api/config'],
+  });
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -261,7 +266,7 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
                   />
                 </div>
                 <div className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded">
-                  {window.location.origin}/qr/{form.getValues("vanityUrl") || draftQrCode.shortCode}
+                  {config?.hostUrl || window.location.origin}/qr/{form.getValues("vanityUrl") || draftQrCode.shortCode}
                 </div>
               </div>
             </div>

@@ -263,7 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Use vanity URL if available, otherwise use short code
       const identifier = qrCode.vanityUrl || qrCode.shortCode;
-      const qrUrl = `${req.protocol}://${req.get('host')}/qr/${identifier}`;
+      const qrUrl = `${process.env.HOST_URL}/qr/${identifier}`;
       
       if (format === 'svg') {
         const svgString = await new Promise<string>((resolve, reject) => {
@@ -315,6 +315,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error generating QR code:", error);
       res.status(500).json({ message: "Failed to generate QR code" });
     }
+  });
+
+  // Configuration endpoint for frontend
+  app.get('/api/config', (req, res) => {
+    res.json({
+      hostUrl: process.env.HOST_URL
+    });
   });
 
   // Analytics endpoints
