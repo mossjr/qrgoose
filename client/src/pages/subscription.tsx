@@ -97,21 +97,24 @@ export default function Subscription() {
     }
   }, [user, authLoading, toast]);
 
-  const createSubscription = async (tier: string, billing: string) => {
+  const createCheckoutSession = async (tier: string, billing: string) => {
     setIsCreatingSubscription(true);
     try {
-      const response = await apiRequest("POST", "/api/create-subscription", { tier, billing });
+      const response = await apiRequest("POST", "/api/create-checkout-session", { tier, billing });
       const data = await response.json();
-      setClientSecret(data.clientSecret);
-      setSelectedTier(tier);
-      setSelectedBilling(billing as 'monthly' | 'annual');
+      
+      // Redirect to Stripe hosted checkout
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+      } else {
+        throw new Error("No checkout URL received");
+      }
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Failed to create subscription",
+        description: error.message || "Failed to create checkout session",
         variant: "destructive",
       });
-    } finally {
       setIsCreatingSubscription(false);
     }
   };
@@ -298,7 +301,7 @@ export default function Subscription() {
 
                 <Button
                   className={`w-full ${plan.popular ? '' : 'variant-outline'}`}
-                  onClick={() => createSubscription(plan.tier, selectedBilling)}
+                  onClick={() => createCheckoutSession(plan.tier, selectedBilling)}
                   disabled={isCreatingSubscription || (user as User)?.subscriptionTier === plan.tier}
                   data-testid={`button-subscribe-${plan.tier}`}
                 >

@@ -631,7 +631,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe subscription endpoints
-  app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
+  // Stripe checkout session endpoints (direct Stripe hosted checkout)
+  app.post('/api/create-checkout-session', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { tier, billing } = req.body; // tier: starter/professional/unlimited, billing: monthly/annual
@@ -667,6 +668,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           name: `${user.firstName || ''} ${user.lastName || ''}`.trim(),
         });
         customerId = customer.id;
+        // Update user with customer ID if needed
+        if (!user.stripeCustomerId) {
+          await storage.updateUser(userId, { stripeCustomerId: customerId });
+        }
       }
 
       // Use Stripe Product IDs - Stripe will handle pricing automatically
@@ -697,25 +702,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'No valid price found for this billing period' });
       }
 
-      const subscription = await stripe.subscriptions.create({
+      // Create Stripe Checkout Session (hosted checkout page)
+      const session = await stripe.checkout.sessions.create({
         customer: customerId,
-        items: [{ price: priceId }],
-        payment_behavior: 'default_incomplete',
-        expand: ['latest_invoice.payment_intent'],
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price: priceId,
+            quantity: 1,
+          },
+        ],
+        mode: 'subscription',
+        success_url: `${req.protocol}://${req.get('host')}/dashboard?success=true`,
+        cancel_url: `${req.protocol}://${req.get('host')}/subscription?canceled=true`,
+        metadata: {
+          userId: userId,
+          tier: tier,
+        },
       });
 
-      await storage.updateUserStripeInfo(userId, customerId, subscription.id);
-
-      const latestInvoice = subscription.latest_invoice as Stripe.Invoice & {
-        payment_intent: Stripe.PaymentIntent | null;
-      };
-      const paymentIntent = latestInvoice?.payment_intent;
       res.json({
-        subscriptionId: subscription.id,
-        clientSecret: paymentIntent?.client_secret,
+        checkoutUrl: session.url,
       });
     } catch (error: any) {
-      console.error("Error creating subscription:", error);
+      console.error("Error creating checkout session:", error);
       res.status(500).json({ message: error.message });
     }
   });
