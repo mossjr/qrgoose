@@ -620,7 +620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: user.stripeSubscriptionId ? 'active' : 'inactive',
         qrCodeCount,
         qrCodeLimit,
-        currentPeriodEnd: user.subscriptionPeriodEnd,
+        currentPeriodEnd: null, // Will be populated from Stripe subscription data when needed
       };
 
       res.json(subscription);
@@ -642,18 +642,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
+      // If user already has a subscription, we still want to allow them to change tiers
+      // by creating a new checkout session. The webhook will handle updating the subscription.
       if (user.stripeSubscriptionId) {
-        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId, {
-          expand: ['latest_invoice.payment_intent']
-        });
-        const latestInvoice = subscription.latest_invoice as Stripe.Invoice & {
-          payment_intent: Stripe.PaymentIntent | null;
-        };
-        const paymentIntent = latestInvoice?.payment_intent;
-        return res.json({
-          subscriptionId: subscription.id,
-          clientSecret: paymentIntent?.client_secret,
-        });
+        console.log('User has existing subscription:', user.stripeSubscriptionId);
+        const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+        const currentProductId = subscription.items.data[0]?.price?.product as string;
+        const requestedProductId = STRIPE_PRODUCTS[tier as keyof typeof STRIPE_PRODUCTS];
+        
+        // If user is requesting the same tier they already have, redirect them
+        if (currentProductId === requestedProductId) {
+          return res.status(400).json({ 
+            message: 'You are already subscribed to this plan',
+            currentSubscription: true
+          });
+        }
+        
+        console.log('Creating checkout session for subscription change');
       }
 
       if (!user.email) {
@@ -731,12 +736,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('Stripe checkout session created:', {
         sessionId: session.id,
-        url: session.url
+        url: session.url,
+        hasUrl: !!session.url
       });
 
-      res.json({
+      const responseData = {
         checkoutUrl: session.url,
-      });
+        sessionId: session.id
+      };
+      
+      console.log('Sending response:', responseData);
+
+      res.json(responseData);
     } catch (error: any) {
       console.error("Error creating checkout session:", error);
       res.status(500).json({ message: error.message });
