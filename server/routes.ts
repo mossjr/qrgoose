@@ -703,6 +703,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create Stripe Checkout Session (hosted checkout page)
+      console.log('Creating Stripe checkout session with:', {
+        customerId,
+        priceId,
+        tier,
+        billing,
+        userId
+      });
+
       const session = await stripe.checkout.sessions.create({
         customer: customerId,
         payment_method_types: ['card'],
@@ -719,6 +727,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userId: userId,
           tier: tier,
         },
+      });
+
+      console.log('Stripe checkout session created:', {
+        sessionId: session.id,
+        url: session.url
       });
 
       res.json({

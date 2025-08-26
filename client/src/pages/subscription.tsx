@@ -100,16 +100,22 @@ export default function Subscription() {
   const createCheckoutSession = async (tier: string, billing: string) => {
     setIsCreatingSubscription(true);
     try {
+      console.log('Creating checkout session for:', { tier, billing });
       const response = await apiRequest("POST", "/api/create-checkout-session", { tier, billing });
       const data = await response.json();
       
+      console.log('Checkout session response:', data);
+      
       // Redirect to Stripe hosted checkout
       if (data.checkoutUrl) {
+        console.log('Redirecting to checkout URL:', data.checkoutUrl);
         window.location.href = data.checkoutUrl;
       } else {
+        console.error('No checkout URL in response:', data);
         throw new Error("No checkout URL received");
       }
     } catch (error: any) {
+      console.error('Checkout session error:', error);
       toast({
         title: "Error",
         description: error.message || "Failed to create checkout session",
