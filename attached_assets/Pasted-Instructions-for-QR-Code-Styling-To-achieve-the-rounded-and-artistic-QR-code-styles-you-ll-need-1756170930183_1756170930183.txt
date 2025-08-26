@@ -1,0 +1,128 @@
+Instructions for QR Code Styling
+To achieve the "rounded" and "artistic" QR code styles, you'll need to update the logic in the server/routes.ts file. The current code has the correct structure but requires specific modifications to the styling logic for each format (SVG, PNG/JPG).
+
+Here are the step-by-step instructions for updating the code:
+
+1. Update the rounded QR Code Style
+For the rounded style, you'll update the SVG generation to apply a border-radius to each square, creating a softer, modern look. The errorCorrectionLevel should be set to 'M' to maintain scannability.
+
+File: server/routes.ts
+
+Find this block:
+
+TypeScript
+
+        // Apply style modifications to SVG
+        if (style === 'rounded') {
+          // Replace squares with rounded rectangles
+          svgString = svgString.replace(
+            /<rect([^>]*?)>/g, 
+            '<rect$1 rx="2" ry="2">'
+          );
+        } else if (style === 'artistic') {
+...
+Replace it with this updated block:
+
+TypeScript
+
+        // Apply style modifications to SVG
+        if (style === 'rounded') {
+          // Add rounded corners to each square in the SVG
+          svgString = svgString.replace(/<rect/g, '<rect rx="2" ry="2"');
+        } else if (style === 'artistic') {
+          // Add artistic styling with circles instead of squares
+          svgString = svgString.replace(
+            /<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"([^>]*?)>/g,
+            (match, x, y, width, height, attrs) => {
+              const cx = parseInt(x) + parseInt(width) / 2;
+              const cy = parseInt(y) + parseInt(height) / 2;
+              const r = Math.min(parseInt(width), parseInt(height)) / 2;
+              return `<circle cx="${cx}" cy="${cy}" r="${r}"${attrs}>`;
+            }
+          );
+        }
+Explanation:
+The updated rounded logic simplifies the regex to consistently add rx and ry attributes to all <rect> tags, creating the rounded effect.
+
+2. Update the artistic QR Code Style
+For the artistic style, the goal is to transform the squares into circles and add a visual border effect for PNG and JPG formats. The errorCorrectionLevel should be set to 'H' to allow for more customization while remaining scannable.
+
+File: server/routes.ts
+
+Find this block:
+
+TypeScript
+
+        // Apply style modifications to PNG/JPG using Sharp
+        if (style === 'rounded' || style === 'artistic') {
+          const sharpImage = sharp(buffer);
+          
+          if (style === 'rounded') {
+            // Create rounded corners effect
+            const roundedCorners = Buffer.from(`
+              <svg width="256" height="256">
+                <defs>
+                  <mask id="rounded">
+                    <rect width="256" height="256" fill="white" rx="20" ry="20"/>
+                  </mask>
+                </defs>
+                <rect width="256" height="256" fill="white"/>
+              </svg>
+            `);
+            
+            processedBuffer = await sharpImage
+              .composite([{
+                input: roundedCorners,
+                blend: 'dest-in'
+              }])
+              .png()
+              .toBuffer();
+          } else if (style === 'artistic') {
+            // Add border and shadow effect for artistic style
+            processedBuffer = await sharpImage
+              .extend({
+                top: 10,
+                bottom: 10,
+                left: 10,
+                right: 10,
+                background: backgroundColor
+              })
+              .png()
+              .toBuffer();
+          }
+        }
+Replace it with this updated block:
+
+TypeScript
+
+        // Apply style modifications to PNG/JPG using Sharp
+        if (style === 'rounded') {
+          // Create rounded corners effect
+          const roundedCorners = Buffer.from(`
+            <svg width="256" height="256">
+              <rect width="256" height="256" fill="white" rx="20" ry="20"/>
+            </svg>
+          `);
+          
+          processedBuffer = await sharp(buffer)
+            .composite([{
+              input: roundedCorners,
+              blend: 'dest-in'
+            }])
+            .png()
+            .toBuffer();
+        } else if (style === 'artistic') {
+          // Add border and shadow effect for artistic style
+          processedBuffer = await sharp(buffer)
+            .extend({
+              top: 10,
+              bottom: 10,
+              left: 10,
+              right: 10,
+              background: backgroundColor
+            })
+            .png()
+            .toBuffer();
+        }
+Explanation:
+This update streamlines the code by removing an unnecessary if condition and a separate sharpImage variable, making the logic clearer. It correctly applies the sharp library's composite method for rounded corners and the extend method for a border effect. This provides a clear visual distinction between the "rounded" and "artistic" styles for raster images.

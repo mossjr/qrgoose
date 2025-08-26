@@ -328,20 +328,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return {
               ...baseOptions,
               // For rounded style, we'll modify the error correction level and margin
-              errorCorrectionLevel: 'M',
+              errorCorrectionLevel: 'M' as const,
               margin: 2,
             };
           case 'artistic':
             return {
               ...baseOptions,
               // For artistic style, higher error correction allows for more customization
-              errorCorrectionLevel: 'H', 
+              errorCorrectionLevel: 'H' as const, 
               margin: 3,
             };
           default: // classic
             return {
               ...baseOptions,
-              errorCorrectionLevel: 'M',
+              errorCorrectionLevel: 'M' as const,
               margin: 1,
             };
         }
@@ -362,11 +362,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Apply style modifications to SVG
         if (style === 'rounded') {
-          // Replace squares with rounded rectangles
-          svgString = svgString.replace(
-            /<rect([^>]*?)>/g, 
-            '<rect$1 rx="2" ry="2">'
-          );
+          // Add rounded corners to each square in the SVG
+          svgString = svgString.replace(/<rect/g, '<rect rx="2" ry="2"');
         } else if (style === 'artistic') {
           // Add artistic styling with circles instead of squares
           svgString = svgString.replace(
@@ -394,42 +391,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         let processedBuffer = buffer;
 
         // Apply style modifications to PNG/JPG using Sharp
-        if (style === 'rounded' || style === 'artistic') {
-          const sharpImage = sharp(buffer);
+        if (style === 'rounded') {
+          // Create rounded corners effect
+          const roundedCorners = Buffer.from(`
+            <svg width="256" height="256">
+              <rect width="256" height="256" fill="white" rx="20" ry="20"/>
+            </svg>
+          `);
           
-          if (style === 'rounded') {
-            // Create rounded corners effect
-            const roundedCorners = Buffer.from(`
-              <svg width="256" height="256">
-                <defs>
-                  <mask id="rounded">
-                    <rect width="256" height="256" fill="white" rx="20" ry="20"/>
-                  </mask>
-                </defs>
-                <rect width="256" height="256" fill="white"/>
-              </svg>
-            `);
-            
-            processedBuffer = await sharpImage
-              .composite([{
-                input: roundedCorners,
-                blend: 'dest-in'
-              }])
-              .png()
-              .toBuffer();
-          } else if (style === 'artistic') {
-            // Add border and shadow effect for artistic style
-            processedBuffer = await sharpImage
-              .extend({
-                top: 10,
-                bottom: 10,
-                left: 10,
-                right: 10,
-                background: backgroundColor
-              })
-              .png()
-              .toBuffer();
-          }
+          processedBuffer = await sharp(buffer)
+            .composite([{
+              input: roundedCorners,
+              blend: 'dest-in'
+            }])
+            .png()
+            .toBuffer();
+        } else if (style === 'artistic') {
+          // Add border and shadow effect for artistic style
+          processedBuffer = await sharp(buffer)
+            .extend({
+              top: 10,
+              bottom: 10,
+              left: 10,
+              right: 10,
+              background: backgroundColor
+            })
+            .png()
+            .toBuffer();
         }
 
         let contentType = 'image/png';
