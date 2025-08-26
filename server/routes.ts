@@ -331,13 +331,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               errorCorrectionLevel: 'M' as const,
               margin: 2,
             };
-          case 'artistic':
-            return {
-              ...baseOptions,
-              // For artistic style, higher error correction allows for more customization
-              errorCorrectionLevel: 'H' as const, 
-              margin: 3,
-            };
           default: // classic
             return {
               ...baseOptions,
@@ -364,17 +357,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (style === 'rounded') {
           // Add rounded corners to each square in the SVG
           svgString = svgString.replace(/<rect/g, '<rect rx="2" ry="2"');
-        } else if (style === 'artistic') {
-          // Add artistic styling with circles instead of squares
-          svgString = svgString.replace(
-            /<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"([^>]*?)>/g,
-            (match, x, y, width, height, attrs) => {
-              const cx = parseInt(x) + parseInt(width) / 2;
-              const cy = parseInt(y) + parseInt(height) / 2;
-              const r = Math.min(parseInt(width), parseInt(height)) / 2;
-              return `<circle cx="${cx}" cy="${cy}" r="${r}"${attrs}>`;
-            }
-          );
         }
         
         res.setHeader('Content-Type', 'image/svg+xml');
@@ -406,18 +388,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }])
             .png()
             .toBuffer();
-        } else if (style === 'artistic') {
-          // Add border and shadow effect for artistic style
-          processedBuffer = await sharp(buffer)
-            .extend({
-              top: 10,
-              bottom: 10,
-              left: 10,
-              right: 10,
-              background: backgroundColor
-            })
-            .png()
-            .toBuffer();
         }
 
         let contentType = 'image/png';
@@ -436,6 +406,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating QR code:", error);
       res.status(500).json({ message: "Failed to generate QR code" });
+    }
+  });
+
+  // ZIP download endpoint for all formats
+  app.get('/api/qr-codes/:id/download-zip', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const qrCodeId = req.params.id;
+      
+      const qrCode = await storage.getQrCodeById(qrCodeId);
+      if (!qrCode || qrCode.userId !== userId) {
+        return res.status(404).json({ message: "QR code not found" });
+      }
+
+      // Use query parameters for live preview, fall back to saved values
+      const foregroundColor = req.query.fg || qrCode.foregroundColor || '#000000';
+      const backgroundColor = req.query.bg || qrCode.backgroundColor || '#FFFFFF';
+      const style = req.query.style || qrCode.style || 'classic';
+
+      // Use vanity URL if available, otherwise use short code
+      const identifier = qrCode.vanityUrl || qrCode.shortCode;
+      const qrUrl = `${process.env.HOST_URL}/qr/${identifier}`;
+      
+      // Configure QR code options based on style
+      const getQrOptions = (style: string) => {
+        const baseOptions = {
+          color: {
+            dark: foregroundColor,
+            light: backgroundColor,
+          },
+          width: 256,
+          margin: 1,
+        };
+
+        switch (style) {
+          case 'rounded':
+            return {
+              ...baseOptions,
+              errorCorrectionLevel: 'M' as const,
+              margin: 2,
+            };
+          default: // classic
+            return {
+              ...baseOptions,
+              errorCorrectionLevel: 'M' as const,
+              margin: 1,
+            };
+        }
+      };
+
+      const qrOptions = getQrOptions(style);
+      
+      // Generate all three formats
+      const [svgString, pngBuffer, jpgBuffer] = await Promise.all([
+        // SVG
+        new Promise<string>((resolve, reject) => {
+          QRCode.toString(qrUrl, {
+            ...qrOptions,
+            type: 'svg',
+          }, (err, string) => {
+            if (err) reject(err);
+            else {
+              let modifiedString = string;
+              if (style === 'rounded') {
+                modifiedString = modifiedString.replace(/<rect/g, '<rect rx="2" ry="2"');
+              }
+              resolve(modifiedString);
+            }
+          });
+        }),
+        // PNG
+        new Promise<Buffer>(async (resolve, reject) => {
+          QRCode.toBuffer(qrUrl, qrOptions, async (err, buffer) => {
+            if (err) reject(err);
+            else {
+              let processedBuffer = buffer;
+              if (style === 'rounded') {
+                const roundedCorners = Buffer.from(`
+                  <svg width="256" height="256">
+                    <rect width="256" height="256" fill="white" rx="20" ry="20"/>
+                  </svg>
+                `);
+                
+                processedBuffer = await sharp(buffer)
+                  .composite([{
+                    input: roundedCorners,
+                    blend: 'dest-in'
+                  }])
+                  .png()
+                  .toBuffer();
+              }
+              resolve(processedBuffer);
+            }
+          });
+        }),
+        // JPG
+        new Promise<Buffer>(async (resolve, reject) => {
+          QRCode.toBuffer(qrUrl, qrOptions, async (err, buffer) => {
+            if (err) reject(err);
+            else {
+              let processedBuffer = buffer;
+              if (style === 'rounded') {
+                const roundedCorners = Buffer.from(`
+                  <svg width="256" height="256">
+                    <rect width="256" height="256" fill="white" rx="20" ry="20"/>
+                  </svg>
+                `);
+                
+                processedBuffer = await sharp(buffer)
+                  .composite([{
+                    input: roundedCorners,
+                    blend: 'dest-in'
+                  }])
+                  .png()
+                  .toBuffer();
+              }
+              const jpgBuffer = await sharp(processedBuffer).jpeg().toBuffer();
+              resolve(jpgBuffer);
+            }
+          });
+        })
+      ]);
+
+      // Create a ZIP file
+      const AdmZip = require('adm-zip');
+      const zip = new AdmZip();
+      
+      zip.addFile(`${qrCode.name}.svg`, Buffer.from(svgString));
+      zip.addFile(`${qrCode.name}.png`, pngBuffer);
+      zip.addFile(`${qrCode.name}.jpg`, jpgBuffer);
+      
+      const zipBuffer = zip.toBuffer();
+      
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', `attachment; filename="${qrCode.name}_all_formats.zip"`);
+      res.send(zipBuffer);
+    } catch (error) {
+      console.error("Error generating ZIP file:", error);
+      res.status(500).json({ message: "Failed to generate ZIP file" });
     }
   });
 

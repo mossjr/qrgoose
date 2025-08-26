@@ -210,18 +210,6 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
       ),
       description: "Soft rounded corners, modern feel"
     },
-    { 
-      id: "artistic", 
-      name: "Artistic", 
-      preview: (
-        <div className="w-8 h-8 bg-gray-800 grid grid-cols-3 gap-0.5 p-0.5">
-          {[...Array(9)].map((_, i) => (
-            <div key={i} className="bg-gray-800 w-full h-full rounded-full"></div>
-          ))}
-        </div>
-      ),
-      description: "Decorative circles, creative style"
-    },
   ];
 
   return (
@@ -368,7 +356,7 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
               {/* QR Code Style Selection */}
               <div>
                 <Label className="text-sm font-medium">QR Code Style</Label>
-                <div className="grid grid-cols-3 gap-3 mt-2">
+                <div className="grid grid-cols-2 gap-3 mt-2">
                   {styles.map((style) => (
                     <Card 
                       key={style.id}
@@ -513,7 +501,9 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
                 <>
                   <Label>Live Preview</Label>
                   <div className="flex flex-col items-center space-y-3">
-                    <div className="border border-gray-200 rounded-lg p-4 bg-white">
+                    <div className="border border-gray-200 rounded-lg p-4 bg-transparent" style={{
+                      backgroundImage: `repeating-conic-gradient(#f3f4f6 0% 25%, transparent 0% 50%) 50% / 20px 20px`
+                    }}>
                       <img 
                         key={previewKey}
                         src={`/api/qr-codes/${draftQrCode.id}/generate?format=png&t=${previewKey}&style=${form.getValues("style")}&fg=${encodeURIComponent(form.getValues("foregroundColor"))}&bg=${encodeURIComponent(form.getValues("backgroundColor"))}`}
@@ -526,6 +516,71 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
                       {config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/{form.getValues("vanityUrl") || draftQrCode.shortCode}
                     </div>
                   </div>
+                  
+                  {/* Download Options */}
+                  {editingQrCode && (
+                    <div className="space-y-3">
+                      <Label className="text-sm font-medium">Download Options</Label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const link = document.createElement('a');
+                            link.href = `/api/qr-codes/${editingQrCode.id}/generate?format=svg&style=${form.getValues("style")}&fg=${encodeURIComponent(form.getValues("foregroundColor"))}&bg=${encodeURIComponent(form.getValues("backgroundColor"))}`;
+                            link.download = `${editingQrCode.name}.svg`;
+                            link.click();
+                          }}
+                          data-testid="download-svg"
+                        >
+                          SVG
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const link = document.createElement('a');
+                            link.href = `/api/qr-codes/${editingQrCode.id}/generate?format=png&style=${form.getValues("style")}&fg=${encodeURIComponent(form.getValues("foregroundColor"))}&bg=${encodeURIComponent(form.getValues("backgroundColor"))}`;
+                            link.download = `${editingQrCode.name}.png`;
+                            link.click();
+                          }}
+                          data-testid="download-png"
+                        >
+                          PNG
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const link = document.createElement('a');
+                            link.href = `/api/qr-codes/${editingQrCode.id}/generate?format=jpg&style=${form.getValues("style")}&fg=${encodeURIComponent(form.getValues("foregroundColor"))}&bg=${encodeURIComponent(form.getValues("backgroundColor"))}`;
+                            link.download = `${editingQrCode.name}.jpg`;
+                            link.click();
+                          }}
+                          data-testid="download-jpg"
+                        >
+                          JPG
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          onClick={() => {
+                            const link = document.createElement('a');
+                            link.href = `/api/qr-codes/${editingQrCode.id}/download-zip?style=${form.getValues("style")}&fg=${encodeURIComponent(form.getValues("foregroundColor"))}&bg=${encodeURIComponent(form.getValues("backgroundColor"))}`;
+                            link.download = `${editingQrCode.name}_all_formats.zip`;
+                            link.click();
+                          }}
+                          data-testid="download-zip"
+                        >
+                          ZIP All
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
             </div>

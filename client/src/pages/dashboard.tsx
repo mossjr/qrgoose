@@ -518,26 +518,15 @@ export default function Dashboard() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleDownload(qrCode.id, 'png', qrCode.name)}
-                              data-testid={`button-download-png-${qrCode.id}`}
+                              onClick={() => {
+                                const link = document.createElement('a');
+                                link.href = `/api/qr-codes/${qrCode.id}/download-zip`;
+                                link.download = `${qrCode.name}_all_formats.zip`;
+                                link.click();
+                              }}
+                              data-testid={`button-download-zip-${qrCode.id}`}
                             >
                               <Download className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDownload(qrCode.id, 'jpg', qrCode.name)}
-                              data-testid={`button-download-jpg-${qrCode.id}`}
-                            >
-                              JPG
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDownload(qrCode.id, 'svg', qrCode.name)}
-                              data-testid={`button-download-svg-${qrCode.id}`}
-                            >
-                              SVG
                             </Button>
                             <Button
                               variant="ghost"
