@@ -83,7 +83,7 @@ export function SubscriptionPlans({ onSelectPlan, currentTier, isLoading }: Subs
             data-testid="button-billing-toggle"
           >
             <div className={`absolute h-5 w-5 rounded-full bg-primary shadow-sm transition-transform duration-200 ${
-              billingPeriod === 'annual' ? 'translate-x-[1.375rem]' : 'translate-x-0.5'
+              billingPeriod === 'annual' ? 'translate-x-5' : 'translate-x-0.5'
             }`} />
           </Button>
         </div>
