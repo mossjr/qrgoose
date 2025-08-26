@@ -23,9 +23,10 @@ import {
   Users,
   TrendingUp,
   LogOut,
-  Copy
+  Copy,
+  User
 } from "lucide-react";
-import type { QrCode as QrCodeType, User } from "@shared/schema";
+import type { QrCode as QrCodeType, User as UserType } from "@shared/schema";
 
 export default function Dashboard() {
   const { user, isLoading: authLoading } = useAuth();
@@ -236,21 +237,29 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
-                {(user as User)?.profileImageUrl && (
+                {(user as UserType)?.profileImageUrl && (
                   <img
-                    src={(user as User)?.profileImageUrl!}
+                    src={(user as UserType)?.profileImageUrl!}
                     alt="Profile"
                     className="w-8 h-8 rounded-full object-cover"
                     data-testid="img-profile"
                   />
                 )}
                 <span className="text-sm font-medium text-gray-700" data-testid="text-username">
-                  {(user as User)?.firstName || (user as User)?.email}
+                  {(user as UserType)?.firstName || (user as UserType)?.email}
                 </span>
                 <Badge variant="outline" data-testid="badge-subscription">
-                  {(user as User)?.subscriptionTier?.toUpperCase() || 'FREE'}
+                  {(user as UserType)?.subscriptionTier?.toUpperCase() || 'FREE'}
                 </Badge>
               </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => window.location.href = '/profile'}
+                data-testid="button-profile"
+              >
+                <User className="h-4 w-4" />
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"

@@ -597,6 +597,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get user subscription endpoint
+  app.get('/api/user/subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user?.claims?.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Get user's QR code count
+      const qrCodes = await storage.getQrCodesByUserId(userId);
+      const qrCodeCount = qrCodes.length;
+
+      // Determine subscription tier and limits
+      const tier = user.subscriptionTier || 'free';
+      const qrCodeLimit = SUBSCRIPTION_LIMITS[tier as keyof typeof SUBSCRIPTION_LIMITS];
+
+      const subscription = {
+        tier,
+        status: user.stripeSubscriptionId ? 'active' : 'inactive',
+        qrCodeCount,
+        qrCodeLimit,
+        currentPeriodEnd: user.subscriptionPeriodEnd,
+      };
+
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error fetching user subscription:", error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
+    }
+  });
+
   // Stripe subscription endpoints
   app.post('/api/create-subscription', isAuthenticated, async (req: any, res) => {
     try {
