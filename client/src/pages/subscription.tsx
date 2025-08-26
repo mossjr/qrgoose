@@ -158,8 +158,7 @@ export default function Subscription() {
         'Advanced analytics',
         'All export formats',
         'Custom styles',
-        'Priority support',
-        'API access'
+        'Priority support'
       ]
     }
   ];

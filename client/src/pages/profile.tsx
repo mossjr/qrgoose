@@ -111,7 +111,13 @@ export default function Profile() {
             <h1 className="text-3xl font-bold text-gray-900">Choose Your Plan</h1>
             <p className="text-gray-600 mt-2">Upgrade your subscription to unlock more features</p>
           </div>
-          <SubscriptionPlans />
+          <SubscriptionPlans 
+            onSelectPlan={(tier, billing) => {
+              // Redirect to subscription page with selected plan
+              window.location.href = `/subscription?tier=${tier}&billing=${billing}`;
+            }}
+            currentTier={mockSubscription.tier}
+          />
         </div>
       </div>
     );
