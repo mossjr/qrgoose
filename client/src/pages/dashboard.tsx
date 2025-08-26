@@ -287,7 +287,7 @@ export default function Dashboard() {
                 Create New QR Code
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{editingQrCode ? 'Edit QR Code' : 'Create New QR Code'}</DialogTitle>
               </DialogHeader>

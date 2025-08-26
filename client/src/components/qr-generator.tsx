@@ -226,48 +226,48 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
 
   return (
     <div className="space-y-6">
-      {/* Analytics Section for Editing */}
+      {/* Analytics Section for Editing - Compact */}
       {editingQrCode && (
-        <div className="bg-gray-50 rounded-lg p-4">
-          <h3 className="text-lg font-medium text-gray-900 mb-3">QR Code Analytics</h3>
+        <div className="bg-gray-50 rounded-lg p-3">
+          <h3 className="text-base font-medium text-gray-900 mb-2">Performance Stats</h3>
           {analyticsLoading ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-4 gap-3">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="bg-white rounded-lg p-3">
-                  <div className="h-4 bg-gray-200 rounded animate-pulse mb-1"></div>
-                  <div className="h-6 bg-gray-200 rounded animate-pulse"></div>
+                <div key={i} className="bg-white rounded p-2">
+                  <div className="h-3 bg-gray-200 rounded animate-pulse mb-1"></div>
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
                 </div>
               ))}
             </div>
           ) : qrAnalytics ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-white rounded-lg p-3">
-                <div className="text-sm text-gray-600">Total Scans</div>
-                <div className="text-2xl font-bold text-gray-900" data-testid="analytics-total-scans">
+            <div className="grid grid-cols-4 gap-3">
+              <div className="bg-white rounded p-2">
+                <div className="text-xs text-gray-600">Total</div>
+                <div className="text-lg font-bold text-gray-900" data-testid="analytics-total-scans">
                   {qrAnalytics.totalScans || 0}
                 </div>
               </div>
-              <div className="bg-white rounded-lg p-3">
-                <div className="text-sm text-gray-600">This Month</div>
-                <div className="text-2xl font-bold text-blue-600" data-testid="analytics-monthly-scans">
+              <div className="bg-white rounded p-2">
+                <div className="text-xs text-gray-600">Monthly</div>
+                <div className="text-lg font-bold text-blue-600" data-testid="analytics-monthly-scans">
                   {qrAnalytics.scansThisMonth || 0}
                 </div>
               </div>
-              <div className="bg-white rounded-lg p-3">
-                <div className="text-sm text-gray-600">Top Country</div>
-                <div className="text-lg font-semibold text-gray-900" data-testid="analytics-top-country">
+              <div className="bg-white rounded p-2">
+                <div className="text-xs text-gray-600">Country</div>
+                <div className="text-sm font-semibold text-gray-900 truncate" data-testid="analytics-top-country">
                   {qrAnalytics.topCountries?.[0]?.country || 'N/A'}
                 </div>
               </div>
-              <div className="bg-white rounded-lg p-3">
-                <div className="text-sm text-gray-600">Top Device</div>
-                <div className="text-lg font-semibold text-gray-900" data-testid="analytics-top-device">
+              <div className="bg-white rounded p-2">
+                <div className="text-xs text-gray-600">Device</div>
+                <div className="text-sm font-semibold text-gray-900 truncate" data-testid="analytics-top-device">
                   {qrAnalytics.topDevices?.[0]?.device || 'N/A'}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="text-gray-500 text-center py-4">
+            <div className="text-gray-500 text-center py-2 text-sm">
               No analytics data available yet
             </div>
           )}
@@ -275,7 +275,7 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
       )}
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField
             control={form.control}
             name="name"
@@ -361,167 +361,176 @@ export function QrGenerator({ onSuccess, onCancel, editingQrCode }: QrGeneratorP
             }}
           />
 
-          {/* QR Code Preview */}
-          {draftQrCode && (
-            <div className="space-y-3">
-              <Label>QR Code Preview</Label>
-              <div className="flex flex-col items-center space-y-3">
-                <div className="border border-gray-200 rounded-lg p-4 bg-white">
-                  <img 
-                    key={previewKey}
-                    src={`/api/qr-codes/${draftQrCode.id}/generate?format=png&t=${previewKey}&style=${form.getValues("style")}&fg=${encodeURIComponent(form.getValues("foregroundColor"))}&bg=${encodeURIComponent(form.getValues("backgroundColor"))}`}
-                    alt="QR Code Preview"
-                    className="w-48 h-48 object-contain"
-                    data-testid="qr-preview"
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Left Column: Form Fields */}
+            <div className="space-y-4">
+              
+              {/* QR Code Style Selection */}
+              <div>
+                <Label className="text-sm font-medium">QR Code Style</Label>
+                <div className="grid grid-cols-3 gap-3 mt-2">
+                  {styles.map((style) => (
+                    <Card 
+                      key={style.id}
+                      className={`cursor-pointer transition-all hover:shadow-md ${
+                        selectedStyle === style.id ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                      onClick={() => handleStyleChange(style.id)}
+                      data-testid={`style-option-${style.id}`}
+                    >
+                      <CardContent className="p-3 text-center">
+                        <div className="flex justify-center mb-2">{style.preview}</div>
+                        <p className="text-xs font-medium">{style.name}</p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+
+              {/* Color Scheme Section - Compact */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Color Scheme</Label>
+                
+                {/* Preset Color Combinations - Compact */}
+                <div className="space-y-2">
+                  <p className="text-xs text-gray-600">Quick Presets</p>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[
+                      { name: "Classic", fg: "#000000", bg: "#FFFFFF" },
+                      { name: "Ocean", fg: "#1e40af", bg: "#f0f9ff" },
+                      { name: "Forest", fg: "#166534", bg: "#f0fdf4" },
+                      { name: "Sunset", fg: "#dc2626", bg: "#fef2f2" },
+                      { name: "Purple", fg: "#7c3aed", bg: "#faf5ff" },
+                      { name: "Gold", fg: "#d97706", bg: "#fffbeb" },
+                      { name: "Dark", fg: "#ffffff", bg: "#111827" },
+                      { name: "Rose", fg: "#e11d48", bg: "#fff1f2" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() => {
+                          form.setValue("foregroundColor", preset.fg);
+                          form.setValue("backgroundColor", preset.bg);
+                          handleColorChange("foregroundColor", preset.fg);
+                          handleColorChange("backgroundColor", preset.bg);
+                        }}
+                        className="flex flex-col items-center p-1.5 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
+                        data-testid={`preset-${preset.name.toLowerCase()}`}
+                      >
+                        <div className="w-6 h-6 rounded border border-gray-300 mb-1 relative overflow-hidden">
+                          <div 
+                            className="w-full h-full"
+                            style={{ backgroundColor: preset.bg }}
+                          >
+                            <div 
+                              className="w-2/3 h-2/3 m-auto mt-0.5"
+                              style={{ backgroundColor: preset.fg }}
+                            ></div>
+                          </div>
+                        </div>
+                        <span className="text-xs">{preset.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Custom Color Inputs - Compact */}
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="foregroundColor"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">Foreground</FormLabel>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="color"
+                            {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                              handleColorChange("foregroundColor", e.target.value);
+                            }}
+                            className="w-8 h-8 border border-gray-300 rounded cursor-pointer"
+                            data-testid="input-foreground-color"
+                          />
+                          <FormControl>
+                            <Input 
+                              {...field}
+                              className="flex-1 text-xs"
+                              onChange={(e) => {
+                                field.onChange(e);
+                                handleColorChange("foregroundColor", e.target.value);
+                              }}
+                              data-testid="input-foreground-color-text"
+                            />
+                          </FormControl>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="backgroundColor"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs">Background</FormLabel>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="color"
+                            {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                              handleColorChange("backgroundColor", e.target.value);
+                            }}
+                            className="w-8 h-8 border border-gray-300 rounded cursor-pointer"
+                            data-testid="input-background-color"
+                          />
+                          <FormControl>
+                            <Input 
+                              {...field}
+                              className="flex-1 text-xs"
+                              onChange={(e) => {
+                                field.onChange(e);
+                                handleColorChange("backgroundColor", e.target.value);
+                              }}
+                              data-testid="input-background-color-text"
+                            />
+                          </FormControl>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
                 </div>
-                <div className="text-sm text-gray-600 font-mono bg-gray-50 px-3 py-2 rounded">
-                  {config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/{form.getValues("vanityUrl") || draftQrCode.shortCode}
-                </div>
               </div>
             </div>
-          )}
 
-          <div>
-            <Label className="text-sm font-medium">QR Code Style</Label>
-            <div className="grid grid-cols-3 gap-4 mt-2">
-              {styles.map((style) => (
-                <Card 
-                  key={style.id}
-                  className={`cursor-pointer transition-all hover:shadow-md ${
-                    selectedStyle === style.id ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                  onClick={() => handleStyleChange(style.id)}
-                  data-testid={`style-option-${style.id}`}
-                >
-                  <CardContent className="p-4 text-center">
-                    <div className="flex justify-center mb-3">{style.preview}</div>
-                    <p className="text-sm font-medium">{style.name}</p>
-                    <p className="text-xs text-gray-500 mt-1">{style.description}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-
-          {/* Color Scheme Section */}
-          <div className="space-y-4">
-            <Label className="text-sm font-medium">Color Scheme</Label>
-            
-            {/* Preset Color Combinations */}
+            {/* Right Column: QR Code Preview */}
             <div className="space-y-3">
-              <p className="text-sm text-gray-600">Quick Presets</p>
-              <div className="grid grid-cols-4 gap-3">
-                {[
-                  { name: "Classic", fg: "#000000", bg: "#FFFFFF" },
-                  { name: "Ocean", fg: "#1e40af", bg: "#f0f9ff" },
-                  { name: "Forest", fg: "#166534", bg: "#f0fdf4" },
-                  { name: "Sunset", fg: "#dc2626", bg: "#fef2f2" },
-                  { name: "Purple", fg: "#7c3aed", bg: "#faf5ff" },
-                  { name: "Gold", fg: "#d97706", bg: "#fffbeb" },
-                  { name: "Dark", fg: "#ffffff", bg: "#111827" },
-                  { name: "Rose", fg: "#e11d48", bg: "#fff1f2" },
-                ].map((preset) => (
-                  <button
-                    key={preset.name}
-                    type="button"
-                    onClick={() => {
-                      form.setValue("foregroundColor", preset.fg);
-                      form.setValue("backgroundColor", preset.bg);
-                      handleColorChange("foregroundColor", preset.fg);
-                      handleColorChange("backgroundColor", preset.bg);
-                    }}
-                    className="flex flex-col items-center p-2 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
-                    data-testid={`preset-${preset.name.toLowerCase()}`}
-                  >
-                    <div className="w-8 h-8 rounded border border-gray-300 mb-1 relative overflow-hidden">
-                      <div 
-                        className="w-full h-full"
-                        style={{ backgroundColor: preset.bg }}
-                      >
-                        <div 
-                          className="w-2/3 h-2/3 m-auto mt-1"
-                          style={{ backgroundColor: preset.fg }}
-                        ></div>
-                      </div>
-                    </div>
-                    <span className="text-xs">{preset.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Custom Color Inputs */}
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="foregroundColor"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Foreground Color</FormLabel>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="color"
-                        {...field}
-                        onChange={(e) => {
-                          field.onChange(e);
-                          handleColorChange("foregroundColor", e.target.value);
-                        }}
-                        className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
-                        data-testid="input-foreground-color"
+              {draftQrCode && (
+                <>
+                  <Label>Live Preview</Label>
+                  <div className="flex flex-col items-center space-y-3">
+                    <div className="border border-gray-200 rounded-lg p-4 bg-white">
+                      <img 
+                        key={previewKey}
+                        src={`/api/qr-codes/${draftQrCode.id}/generate?format=png&t=${previewKey}&style=${form.getValues("style")}&fg=${encodeURIComponent(form.getValues("foregroundColor"))}&bg=${encodeURIComponent(form.getValues("backgroundColor"))}`}
+                        alt="QR Code Preview"
+                        className="w-40 h-40 object-contain"
+                        data-testid="qr-preview"
                       />
-                      <FormControl>
-                        <Input 
-                          {...field}
-                          className="flex-1"
-                          onChange={(e) => {
-                            field.onChange(e);
-                            handleColorChange("foregroundColor", e.target.value);
-                          }}
-                          data-testid="input-foreground-color-text"
-                        />
-                      </FormControl>
                     </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="backgroundColor"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Background Color</FormLabel>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="color"
-                        {...field}
-                        onChange={(e) => {
-                          field.onChange(e);
-                          handleColorChange("backgroundColor", e.target.value);
-                        }}
-                        className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
-                        data-testid="input-background-color"
-                      />
-                      <FormControl>
-                        <Input 
-                          {...field}
-                          className="flex-1"
-                          onChange={(e) => {
-                            field.onChange(e);
-                            handleColorChange("backgroundColor", e.target.value);
-                          }}
-                          data-testid="input-background-color-text"
-                        />
-                      </FormControl>
+                    <div className="text-xs text-gray-600 font-mono bg-gray-50 px-2 py-1 rounded text-center">
+                      {config?.hostUrl ? new URL(config.hostUrl).host : window.location.host}/qr/{form.getValues("vanityUrl") || draftQrCode.shortCode}
                     </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  </div>
+                </>
+              )}
             </div>
           </div>
+
 
           {/* Loading state or additional preview */}
           {createDraftMutation.isPending && (
