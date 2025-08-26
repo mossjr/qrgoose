@@ -64,8 +64,7 @@ export function SubscriptionPlans({ onSelectPlan, currentTier, isLoading }: Subs
         'Advanced analytics',
         'All export formats',
         'Custom styles',
-        'Priority support',
-        'API access'
+        'Priority support'
       ]
     }
   ];
@@ -75,17 +74,19 @@ export function SubscriptionPlans({ onSelectPlan, currentTier, isLoading }: Subs
       {/* Billing Toggle */}
       <div className="flex items-center justify-center">
         <span className="text-sm font-medium">Monthly</span>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mx-3 h-6 w-11 rounded-full p-0 bg-primary"
-          onClick={() => setBillingPeriod(billingPeriod === 'annual' ? 'monthly' : 'annual')}
-          data-testid="button-billing-toggle"
-        >
-          <div className={`h-4 w-4 rounded-full bg-white transition-transform ${
-            billingPeriod === 'annual' ? 'translate-x-6' : 'translate-x-1'
-          }`} />
-        </Button>
+        <div className="relative mx-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 w-11 rounded-full p-0 bg-gray-200 hover:bg-gray-300 transition-colors"
+            onClick={() => setBillingPeriod(billingPeriod === 'annual' ? 'monthly' : 'annual')}
+            data-testid="button-billing-toggle"
+          >
+            <div className={`absolute h-5 w-5 rounded-full bg-primary shadow-sm transition-transform duration-200 ${
+              billingPeriod === 'annual' ? 'translate-x-[1.375rem]' : 'translate-x-0.5'
+            }`} />
+          </Button>
+        </div>
         <span className="text-sm font-medium">
           Annual <Badge variant="secondary" className="ml-1 text-xs">Save 20%</Badge>
         </span>
