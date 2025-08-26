@@ -7,6 +7,7 @@ import { insertQrCodeSchema, insertQrScanSchema } from "@shared/schema";
 import { z } from "zod";
 import QRCode from "qrcode";
 import sharp from "sharp";
+import AdmZip from "adm-zip";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -530,7 +531,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ]);
 
       // Create a ZIP file
-      const AdmZip = require('adm-zip');
       const zip = new AdmZip();
       
       zip.addFile(`${qrCode.name}.svg`, Buffer.from(svgString));
