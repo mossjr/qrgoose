@@ -83,6 +83,12 @@ export default function Subscription() {
   const [selectedBilling, setSelectedBilling] = useState<'monthly' | 'annual'>('annual');
   const [isCreatingSubscription, setIsCreatingSubscription] = useState(false);
 
+  // Fetch subscription data
+  const { data: subscription, isLoading: subscriptionLoading } = useQuery({
+    queryKey: ['/api/user/subscription'],
+    enabled: !!user,
+  });
+
   // Redirect if not authenticated
   useEffect(() => {
     if (!authLoading && !user) {
@@ -242,10 +248,10 @@ export default function Subscription() {
           </p>
           
           {/* Current Plan */}
-          {(user as User)?.subscriptionTier && (user as User).subscriptionTier !== 'free' && (
+          {subscription?.tier && subscription.tier !== 'free' && (
             <div className="mb-8">
               <Badge variant="secondary" className="text-lg px-4 py-2">
-                Current Plan: {(user as User).subscriptionTier!.toUpperCase()}
+                Current Plan: {subscription.tier.toUpperCase()}
               </Badge>
             </div>
           )}
@@ -308,7 +314,7 @@ export default function Subscription() {
                 <Button
                   className={`w-full ${plan.popular ? '' : 'variant-outline'}`}
                   onClick={() => createCheckoutSession(plan.tier, selectedBilling)}
-                  disabled={isCreatingSubscription || (user as User)?.subscriptionTier === plan.tier}
+                  disabled={isCreatingSubscription || subscription?.tier === plan.tier}
                   data-testid={`button-subscribe-${plan.tier}`}
                 >
                   {isCreatingSubscription ? (
@@ -316,7 +322,7 @@ export default function Subscription() {
                       <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full mr-2" />
                       Creating...
                     </div>
-                  ) : (user as User)?.subscriptionTier === plan.tier ? (
+                  ) : subscription?.tier === plan.tier ? (
                     'Current Plan'
                   ) : (
                     `Choose ${plan.name}`

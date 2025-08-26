@@ -4,6 +4,7 @@ import Stripe from "stripe";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertQrCodeSchema, insertQrScanSchema } from "@shared/schema";
+import { getUserSubscription, canUserCreateQrCode, getQrCodeExpiration } from "./subscriptionService";
 import { z } from "zod";
 import QRCode from "qrcode";
 import sharp from "sharp";
@@ -17,24 +18,10 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2025-07-30.basil",
 });
 
-const SUBSCRIPTION_LIMITS = {
-  free: 3,
-  starter: 3,
-  professional: 10,
-  unlimited: -1, // unlimited
-};
-
 const STRIPE_PRODUCTS = {
   starter: process.env.PRODUCT_STARTER_ID,
   professional: process.env.PRODUCT_PROFESSIONAL_ID,
   unlimited: process.env.PRODUCT_UNLIMITED_ID,
-};
-
-const TIER_FEATURES = {
-  free: { vanityUrls: false },
-  starter: { vanityUrls: false },
-  professional: { vanityUrls: true },
-  unlimited: { vanityUrls: true },
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -96,20 +83,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Helper function to check if user can use vanity URLs
   async function canUseVanityUrls(userId: string): Promise<boolean> {
     const user = await storage.getUser(userId);
-    if (!user || !user.stripeSubscriptionId) {
-      return TIER_FEATURES[user?.subscriptionTier as keyof typeof TIER_FEATURES]?.vanityUrls || false;
-    }
-
-    try {
-      const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
-      const productId = subscription.items.data[0]?.price?.product;
-      
-      // Check if this is a Professional or Unlimited product
-      return productId === STRIPE_PRODUCTS.professional || productId === STRIPE_PRODUCTS.unlimited;
-    } catch (error) {
-      console.error("Error checking subscription:", error);
-      return false;
-    }
+    if (!user) return false;
+    
+    const subscription = await getUserSubscription(user);
+    return subscription.canUseVanityUrls;
   }
 
   // Create draft QR code with short URL immediately
@@ -122,22 +99,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
-      // Check subscription limits
+      // Check subscription limits using new subscription service
       const activeCount = await storage.getActiveQrCodesCount(userId);
-      const limit = SUBSCRIPTION_LIMITS[user.subscriptionTier as keyof typeof SUBSCRIPTION_LIMITS];
+      const canCreate = await canUserCreateQrCode(user, activeCount);
       
-      if (limit !== -1 && activeCount >= limit) {
+      if (!canCreate.canCreate) {
         return res.status(403).json({ 
-          message: `You have reached your plan limit of ${limit} QR codes. Please upgrade your subscription.` 
+          message: canCreate.reason,
+          current: activeCount
         });
       }
 
-      // Set expiration for free tier
-      let expiresAt = null;
-      if (user.subscriptionTier === 'free') {
-        expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + 14); // 14 days from now
-      }
+      // Set expiration based on subscription tier
+      const subscription = await getUserSubscription(user);
+      const expiresAt = getQrCodeExpiration(subscription.tier);
 
       // Create draft QR code with placeholder URL
       const qrCode = await storage.createQrCode({
@@ -192,11 +167,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check subscription limits
       const activeCount = await storage.getActiveQrCodesCount(userId);
-      const limit = SUBSCRIPTION_LIMITS[user.subscriptionTier as keyof typeof SUBSCRIPTION_LIMITS];
+      const canCreate = await canUserCreateQrCode(user, activeCount);
       
-      if (limit !== -1 && activeCount >= limit) {
+      if (!canCreate.canCreate) {
         return res.status(403).json({ 
-          message: `You have reached your plan limit of ${limit} QR codes. Please upgrade your subscription.` 
+          message: canCreate.reason,
+          current: activeCount
         });
       }
 
@@ -215,12 +191,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // Set expiration for free tier
-      let expiresAt = null;
-      if (user.subscriptionTier === 'free') {
-        expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + 14); // 14 days from now
-      }
+      // Set expiration based on subscription tier
+      const subscription = await getUserSubscription(user);
+      const expiresAt = getQrCodeExpiration(subscription.tier);
 
       const qrCode = await storage.createQrCode({
         ...validatedData,
@@ -611,19 +584,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const qrCodes = await storage.getQrCodesByUserId(userId);
       const qrCodeCount = qrCodes.length;
 
-      // Determine subscription tier and limits
-      const tier = user.subscriptionTier || 'free';
-      const qrCodeLimit = SUBSCRIPTION_LIMITS[tier as keyof typeof SUBSCRIPTION_LIMITS];
+      // Get subscription details from Stripe
+      const subscription = await getUserSubscription(user);
 
-      const subscription = {
-        tier,
-        status: user.stripeSubscriptionId ? 'active' : 'inactive',
+      const response = {
+        tier: subscription.tier,
+        status: subscription.status,
         qrCodeCount,
-        qrCodeLimit,
-        currentPeriodEnd: null, // Will be populated from Stripe subscription data when needed
+        qrCodeLimit: subscription.qrCodeLimit,
+        canUseVanityUrls: subscription.canUseVanityUrls,
+        hasExpiration: subscription.hasExpiration,
+        currentPeriodEnd: subscription.currentPeriodEnd,
       };
 
-      res.json(subscription);
+      res.json(response);
     } catch (error) {
       console.error("Error fetching user subscription:", error);
       res.status(500).json({ message: "Failed to fetch subscription" });
