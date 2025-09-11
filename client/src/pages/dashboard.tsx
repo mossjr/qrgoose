@@ -50,8 +50,21 @@ export default function Dashboard() {
     }
   }, [user, authLoading, toast]);
 
+  // Fetch subscription data  
+  const { data: subscription } = useQuery<{
+    tier: 'free' | 'starter' | 'professional' | 'unlimited';
+    status: string;
+    qrCodeLimit: number;
+    canUseVanityUrls: boolean;
+    hasExpiration: boolean;
+    currentPeriodEnd?: Date;
+  }>({
+    queryKey: ["/api/user/subscription"],
+    enabled: !!user,
+  });
+
   // Fetch QR codes
-  const { data: qrCodes = [], isLoading: qrCodesLoading } = useQuery({
+  const { data: qrCodes = [], isLoading: qrCodesLoading } = useQuery<QrCodeType[]>({
     queryKey: ["/api/qr-codes"],
     enabled: !!user,
     retry: false,
@@ -80,14 +93,18 @@ export default function Dashboard() {
       });
       
       const results = await Promise.all(analyticsPromises);
-      return results.reduce((acc, curr) => ({ ...acc, ...curr }), {});
+      return results.reduce((acc: any, curr: any) => ({ ...acc, ...curr }), {});
     },
     enabled: !!user && qrCodeIds.length > 0,
     retry: false,
   });
 
   // Fetch user analytics
-  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+  const { data: analytics, isLoading: analyticsLoading } = useQuery<{
+    totalQrCodes: number;
+    totalScans: number;
+    scansThisMonth: number;
+  }>({
     queryKey: ["/api/analytics/user"],
     enabled: !!user,
     retry: false,
@@ -198,15 +215,9 @@ export default function Dashboard() {
   const getSubscriptionLimitText = () => {
     if (!user) return "";
     
-    const limits = {
-      free: 3,
-      starter: 3,
-      professional: 10,
-      unlimited: -1
-    };
-    
-    const tier = (user as User)?.subscriptionTier || 'free';
-    const limit = limits[tier as keyof typeof limits] || 3;
+    // Use subscription data from Stripe (source of truth)
+    const tier = subscription?.tier || 'free';
+    const limit = subscription?.qrCodeLimit || 3;
     const used = analytics?.totalQrCodes || 0;
     
     if (limit === -1) return `${used} QR codes`;
@@ -249,7 +260,7 @@ export default function Dashboard() {
                   {(user as UserType)?.firstName || (user as UserType)?.email}
                 </span>
                 <Badge variant="outline" data-testid="badge-subscription">
-                  {(user as UserType)?.subscriptionTier?.toUpperCase() || 'FREE'}
+                  {subscription?.tier?.toUpperCase() || 'FREE'}
                 </Badge>
               </div>
               <Button
