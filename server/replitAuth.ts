@@ -102,9 +102,9 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    // Always use the primary domain strategy since that's what's configured
-    const primaryDomain = process.env.REPLIT_DOMAINS!.split(",")[0];
-    const strategy = `replitauth:${primaryDomain}`;
+    // Use the domain from the current request
+    const currentDomain = req.get('host') || req.hostname;
+    const strategy = `replitauth:${currentDomain}`;
     
     passport.authenticate(strategy, {
       prompt: "login consent",
@@ -113,9 +113,9 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/callback", (req, res, next) => {
-    // Always use the primary domain strategy since that's what's configured
-    const primaryDomain = process.env.REPLIT_DOMAINS!.split(",")[0];
-    const strategy = `replitauth:${primaryDomain}`;
+    // Use the domain from the current request
+    const currentDomain = req.get('host') || req.hostname;
+    const strategy = `replitauth:${currentDomain}`;
     
     passport.authenticate(strategy, {
       successReturnToOrRedirect: "/",
