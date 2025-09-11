@@ -9,10 +9,10 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2025-07-30.basil",
 });
 
-const STRIPE_PRODUCTS = {
-  starter: process.env.PRODUCT_STARTER_ID,
-  professional: process.env.PRODUCT_PROFESSIONAL_ID,
-  unlimited: process.env.PRODUCT_UNLIMITED_ID,
+// Map price IDs to subscription tiers (more efficient than product IDs)
+const STRIPE_PRICE_TO_TIER: Record<string, SubscriptionTier> = {
+  'price_1S088NRKqCZjsJrIOskiBv7m': 'unlimited', // unlimited_yearly
+  // Add other price IDs as needed
 };
 
 export type SubscriptionTier = 'free' | 'starter' | 'professional' | 'unlimited';
@@ -53,9 +53,9 @@ export async function getUserSubscription(user: User): Promise<UserSubscription>
       };
     }
 
-    // Get the product ID to determine tier
-    const productId = subscription.items.data[0]?.price?.product as string;
-    const tier = getSubscriptionTierFromProduct(productId);
+    // Get the price ID to determine tier
+    const priceId = subscription.items.data[0]?.price?.id;
+    const tier = getSubscriptionTierFromPrice(priceId);
     
     return {
       tier,
@@ -78,11 +78,9 @@ export async function getUserSubscription(user: User): Promise<UserSubscription>
   }
 }
 
-function getSubscriptionTierFromProduct(productId: string): SubscriptionTier {
-  if (productId === STRIPE_PRODUCTS.starter) return 'starter';
-  if (productId === STRIPE_PRODUCTS.professional) return 'professional';
-  if (productId === STRIPE_PRODUCTS.unlimited) return 'unlimited';
-  return 'free';
+function getSubscriptionTierFromPrice(priceId: string | undefined): SubscriptionTier {
+  if (!priceId) return 'free';
+  return STRIPE_PRICE_TO_TIER[priceId] || 'free';
 }
 
 function getQrCodeLimit(tier: SubscriptionTier): number {
