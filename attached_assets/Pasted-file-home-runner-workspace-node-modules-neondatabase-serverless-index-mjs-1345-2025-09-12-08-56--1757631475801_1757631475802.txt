@@ -1,0 +1,159 @@
+file:///home/runner/workspace/node_modules/@neondatabase/serverless/index.mjs:1345
+2025-09-12 08:56:55.62
+40b1eca7
+User
+o?t(o):n(u)},"cb"),s=new r(function(o,u){n=o,t=u}).catch(o=>{throw Error.captureStackTrace(
+2025-09-12 08:56:55.62
+40b1eca7
+User
+^
+2025-09-12 08:56:55.62
+40b1eca7
+User
+2025-09-12 08:56:55.62
+40b1eca7
+User
+error: column "subscription_tier" of relation "users" does not exist
+2025-09-12 08:56:55.62
+40b1eca7
+User
+at file:///home/runner/workspace/node_modules/@neondatabase/serverless/index.mjs:1345:74
+2025-09-12 08:56:55.62
+40b1eca7
+User
+at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2025-09-12 08:56:55.62
+40b1eca7
+User
+at async NeonPreparedQuery.execute (file:///home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.js:76:20)
+2025-09-12 08:56:55.62
+40b1eca7
+User
+at async DatabaseStorage.upsertUser (file:///home/runner/workspace/dist/index.js:154:20)
+2025-09-12 08:56:55.62
+40b1eca7
+User
+at async upsertUser (file:///home/runner/workspace/dist/index.js:340:3)
+2025-09-12 08:56:55.62
+40b1eca7
+User
+at async Strategy.verify [as _verify] (file:///home/runner/workspace/dist/index.js:357:5) {
+2025-09-12 08:56:55.62
+40b1eca7
+User
+length: 136,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+severity: 'ERROR',
+2025-09-12 08:56:55.62
+40b1eca7
+User
+code: '42703',
+2025-09-12 08:56:55.62
+40b1eca7
+User
+detail: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+hint: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+position: '133',
+2025-09-12 08:56:55.62
+40b1eca7
+User
+internalPosition: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+internalQuery: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+where: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+schema: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+table: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+column: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+dataType: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+constraint: undefined,
+2025-09-12 08:56:55.62
+40b1eca7
+User
+file: 'parse_target.c',
+2025-09-12 08:56:55.62
+40b1eca7
+User
+line: '1066',
+2025-09-12 08:56:55.62
+40b1eca7
+User
+routine: 'checkInsertTargets'
+2025-09-12 08:56:55.62
+40b1eca7
+User
+}
+2025-09-12 08:56:55.62
+40b1eca7
+User
+2025-09-12 08:56:55.62
+40b1eca7
+User
+Node.js v20.19.3
+2025-09-12 08:56:55.64
+40b1eca7
+User
+npm notice
+2025-09-12 08:56:55.64
+40b1eca7
+User
+npm notice New major version of npm available! 10.8.2 -> 11.6.0
+2025-09-12 08:56:55.64
+40b1eca7
+User
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.0
+2025-09-12 08:56:55.64
+40b1eca7
+User
+npm notice To update run: npm install -g npm@11.6.0
+2025-09-12 08:56:55.64
+40b1eca7
+User
+npm notice
+2025-09-12 08:56:55.65
+40b1eca7
+System
+command finished with error [npm run start]: exit status 1
+2025-09-12 08:56:56.04
+40b1eca7
+User
+> rest-express@1.0.0 start
+2025-09-12 08:56:56.04
+40b1eca7
+User
+> NODE_ENV=production node dist/index.js
+2025-09-12 08:57:38.94
+40b1eca7
+User
+10:57:35 PM [express] serving on port 5000
+
+Wrap
+
+Colors
